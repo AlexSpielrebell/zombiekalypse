@@ -1,0 +1,13 @@
+# Wird nach /opt/topit/sites/ kopiert und vom gemeinsamen Caddy eingelesen.
+zombiekalypse.spielrebellen.de {
+	encode zstd gzip
+	# Server-Sent Events: Antworten sofort weiterreichen, nicht puffern.
+	reverse_proxy zombiekalypse:3000 {
+		flush_interval -1
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+	}
+}

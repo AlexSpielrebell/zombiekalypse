@@ -1,0 +1,65 @@
+name: Deploy
+
+# Rollt den Server auf den netcup-Server aus (zombiekalypse.spielrebellen.de).
+# Läuft nur, wenn die Variable DEPLOY_HOST und das Secret DEPLOY_SSH_KEY gesetzt sind.
+on:
+  push:
+    # Der Hauptzweig dieses Repositorys heißt noch claude/project-thread-13e519.
+    branches: [main, claude/project-thread-13e519]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: vars.DEPLOY_HOST != ''
+    runs-on: ubuntu-latest
+    env:
+      HOST: ${{ vars.DEPLOY_HOST }}
+      USER_NAME: ${{ vars.DEPLOY_USER || 'deploy' }}
+      DIR: /opt/topit/apps/zombiekalypse
+    steps:
+      - uses: actions/checkout@v4
+      - name: SSH vorbereiten
+        run: |
+          install -d -m 700 ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          cat deploy/known_hosts > ~/.ssh/known_hosts
+      - name: Dateien übertragen
+        run: |
+          ssh "$USER_NAME@$HOST" "mkdir -p $DIR/app $DIR/data /opt/topit/sites"
+          # Programm austauschen; Daten in $DIR/data bleiben unberührt.
+          tar -czf - server.js package.json public | ssh "$USER_NAME@$HOST" "set -e
+            rm -rf $DIR/app.new && mkdir $DIR/app.new
+            tar -C $DIR/app.new --no-same-owner -xzf -
+            find $DIR/app -mindepth 1 -delete
+            cp -a $DIR/app.new/. $DIR/app/
+            rm -rf $DIR/app.new"
+          scp deploy/compose.yml "$USER_NAME@$HOST:$DIR/compose.yml"
+          scp deploy/zombiekalypse.caddy "$USER_NAME@$HOST:/opt/topit/sites/zombiekalypse.caddy"
+      - name: Starten
+        run: |
+          ssh "$USER_NAME@$HOST" "set -e
+            cd $DIR
+            docker network inspect web >/dev/null 2>&1 || docker network create web
+            export APP_UID=\$(id -u) APP_GID=\$(id -g)
+            docker compose up -d --remove-orphans
+            docker compose restart zombiekalypse
+            docker compose -f /opt/topit/compose.yml exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile"
+      - name: Prüfen, ob der Server antwortet
+        run: |
+          for i in $(seq 1 20); do
+            if ssh "$USER_NAME@$HOST" "docker compose -f $DIR/compose.yml exec -T zombiekalypse wget -qO- http://127.0.0.1:3000/healthz"; then
+              echo; echo "Läuft."; exit 0
+            fi
+            sleep 2
+          done
+          echo "Der Server antwortet nicht." >&2
+          ssh "$USER_NAME@$HOST" "docker compose -f $DIR/compose.yml logs --tail 50 zombiekalypse"
+          exit 1
