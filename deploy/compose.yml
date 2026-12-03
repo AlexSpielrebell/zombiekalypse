@@ -1,0 +1,29 @@
+# Läuft auf dem netcup-Server in /opt/topit/apps/zombiekalypse (siehe deploy/README.md).
+# Caddy aus /opt/topit erreicht den Container über das Docker-Netz "web".
+services:
+  zombiekalypse:
+    image: node:22-alpine
+    restart: unless-stopped
+    user: '${APP_UID:-1000}:${APP_GID:-1000}'
+    working_dir: /app
+    command: ['node', 'server.js']
+    environment:
+      PORT: '3000'
+      DATA_DIR: /data
+    env_file:
+      # Optional: ACCESS_CODE=... für einen Zugangscode der Gruppe.
+      - path: .env
+        required: false
+    volumes:
+      - ./app:/app:ro
+      - ./data:/data
+    networks:
+      - web
+    logging:
+      driver: local
+      options:
+        max-size: 10m
+
+networks:
+  web:
+    external: true
