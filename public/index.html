@@ -186,6 +186,44 @@ table.wt th{color:var(--mute);font-weight:600;font-size:12px;text-transform:uppe
 .cbr.wait{border-style:dashed}
 .cbr.done{opacity:.55}
 @media (max-width:760px){.cbform{grid-template-columns:1fr 1fr}.cbr{flex-wrap:wrap}.cbr .ini{min-width:0}}
+/* Regeln */
+.rl{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:0 var(--r) var(--r) var(--r);height:clamp(420px,calc(100vh - 190px),2000px);overflow:hidden}
+.rl-bar{display:flex;gap:6px;align-items:center;padding:8px;border-bottom:1px solid var(--line);background:var(--panel2);flex:none}
+.rl-bar .q{position:relative;flex:1;min-width:120px}
+.rl-bar .q input{padding-left:30px}
+.rl-bar .q::before{content:"⌕";position:absolute;left:10px;top:50%;transform:translateY(-52%);color:var(--mute);font-size:17px;pointer-events:none}
+.rl-bar .cnt{font-size:12.5px;color:var(--mute);min-width:62px;text-align:center;white-space:nowrap}
+.rl-bar .btn{padding:6px 10px}
+.rl-body{display:flex;flex:1;min-height:0;position:relative}
+.rl-toc{width:240px;flex:none;overflow:auto;border-right:1px solid var(--line);padding:8px 6px;font-size:13px;background:var(--bg2)}
+.rl.toc-off .rl-toc{display:none}
+.rl-toc a{display:flex;gap:6px;justify-content:space-between;color:var(--ink);text-decoration:none;padding:3px 6px;border-radius:5px;line-height:1.3;border-left:2px solid transparent}
+.rl-toc a:hover{background:var(--panel2)}
+.rl-toc a.l1{font-weight:700;color:var(--acc);margin-top:6px}
+.rl-toc a.l3{padding-left:20px;color:var(--mute);font-size:12.5px}
+.rl-toc a.l4{padding-left:32px;color:var(--mute);font-size:12px}
+.rl-toc a.on{border-left-color:var(--acc);background:#1b2414;color:var(--acc2)}
+.rl-toc a i{font-style:normal;font-size:11px;background:var(--warn);color:#11160b;border-radius:8px;padding:0 6px;height:16px;flex:none;align-self:center}
+.rl-toc a.nohit{opacity:.4}
+.rl-txt{flex:1;overflow:auto;padding:10px 22px 40vh;min-width:0;scroll-behavior:auto}
+.rl-txt h1,.rl-txt h2,.rl-txt h3,.rl-txt h4{scroll-margin-top:8px}
+.rl-txt h1{font-size:28px;margin:26px 0 8px;border-bottom:1px solid var(--line2);padding-bottom:4px}
+.rl-txt h2{font-size:22px;margin:24px 0 6px}
+.rl-txt h3{font-size:16px;margin:18px 0 4px}
+.rl-txt h4{font-size:14px;margin:14px 0 4px;color:var(--acc2);font-family:var(--font);font-weight:700}
+.rl-txt>:first-child{margin-top:4px}
+.rl-txt p{margin:6px 0;max-width:78ch}
+.rl-txt ul,.rl-txt ol{margin:6px 0;padding-left:22px;max-width:78ch}
+.rl-txt li{margin:2px 0}
+.rl-txt table{border-collapse:collapse;font-size:13.5px;margin:8px 0;display:block;overflow-x:auto;max-width:100%}
+.rl-txt td,.rl-txt th{padding:4px 8px;border:1px solid var(--line2);text-align:left;vertical-align:top}
+.rl-txt th{background:var(--panel2);color:var(--acc2);font-weight:600}
+.rl-txt blockquote{margin:8px 0;padding:6px 12px;border-left:3px solid var(--warn);background:var(--bg2);border-radius:0 6px 6px 0}
+.rl-txt hr{border:0;border-top:1px solid var(--line2);margin:18px 0}
+.rl-txt code{background:var(--bg2);padding:0 4px;border-radius:4px}
+.rl-txt mark{background:#e8a54b55;color:inherit;border-radius:2px;padding:0 1px}
+.rl-txt mark.cur{background:var(--warn);color:#11160b;outline:2px solid var(--warn)}
+@media (max-width:760px){.rl-toc{position:absolute;inset:0 auto 0 0;z-index:3;width:min(270px,85%);box-shadow:6px 0 18px #000a}.rl-txt{padding:8px 12px 40vh}}
 /* Dialog & Hinweis */
 #modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:100;padding:16px}
 #modal.on{display:flex}
@@ -905,7 +943,7 @@ async function kick(uid) {
 }
 function tabsHTML() {
   const G = S.G, cb = G.combat, cur = cb?.round ? cbOrder()[0] : null, mine = cur && cbCanAct(cur) && (cur.kind === "pc" || isGM());
-  return `<button class="${G.tab === "party" ? "on" : ""}" onclick="setTab('party')">Charaktere</button><button class="${G.tab === "board" ? "on" : ""}" onclick="setTab('board')">Whiteboard</button><button class="${G.tab === "combat" ? "on" : ""}" onclick="setTab('combat')">⚔ Kampf${cb?.active ? (mine ? ` <span class="badge">du bist dran</span>` : ` <span class="badge off">${cb.round ? "R" + cb.round : "bereit"}</span>`) : ""}</button>`;
+  return `<button class="${G.tab === "party" ? "on" : ""}" onclick="setTab('party')">Charaktere</button><button class="${G.tab === "board" ? "on" : ""}" onclick="setTab('board')">Whiteboard</button><button class="${G.tab === "combat" ? "on" : ""}" onclick="setTab('combat')">⚔ Kampf${cb?.active ? (mine ? ` <span class="badge">du bist dran</span>` : ` <span class="badge off">${cb.round ? "R" + cb.round : "bereit"}</span>`) : ""}</button><button class="${G.tab === "rules" ? "on" : ""}" onclick="setTab('rules')">📖 Regeln</button>`;
 }
 function renderTabs() { const el = $("#tabs"); if (el && S.G) el.innerHTML = tabsHTML(); }
 function setTab(t) { S.G.tab = t; S.G.sel = null; render(); }
@@ -921,7 +959,9 @@ function renderGame() {
     main = `<div class="party">${withChar.length ? withChar.map(([u, x]) => { const c = G.chars[`${x.charOwner}/${x.charId}`]; return c ? sheetHTML(c, { owner: x.charOwner, id: x.charId, own: x.charOwner === UID, player: x.name }) : `<div class="card mute">Lade Charakter von ${esc(x.name)} …</div>`; }).join("")
       : `<div class="empty">Noch niemand hat einen Charakter mitgebracht.</div>`}</div>`;
   } else if (G.tab === "combat") main = combatHTML();
+  else if (G.tab === "rules") main = `<div id="rl-slot"></div>`;
   else main = wbShell();
+  rlSave();
   app.innerHTML = `<div class="tbl-head"><button class="btn" onclick="go('home')">←</button><h1 class="grow" style="min-width:200px">${esc(G.game.name)}</h1>
       <div class="chips">${members.map(([u, x]) => `<span class="chip ${x.role === "gm" ? "gm" : ""}" title="${x.role === "gm" ? "Spielleitung" : "Spieler/in"}"><i style="--c:${esc(x.color)}"></i>${esc(x.name || "?")}${x.role === "gm" ? " (SL)" : ""}${gm && u !== UID ? ` <button class="x" style="font-size:13px;padding:0 0 0 4px" title="Entfernen" onclick="kick('${u}')">✕</button>` : ""}</span>`).join("")}</div></div>
     ${!m ? `<div class="card" style="margin-bottom:12px"><h2 style="margin-bottom:4px">Wie möchtest du beitreten?</h2><p class="small mute" style="margin:0 0 10px">Die Rolle kannst du später jederzeit wechseln. Eine Runde kann mehrere Spielleitungen haben.</p>
@@ -931,9 +971,176 @@ function renderGame() {
     <div class="tbl"><div><div class="tabs" id="tabs">${tabsHTML()}</div>${main}</div>
       <aside class="side"><div class="card roller" id="roller"></div><div class="card" style="display:flex;flex-direction:column;min-height:0;flex:1"><div class="row" style="margin-bottom:8px"><h3 class="grow">Würfelprotokoll</h3>${gm ? `<button class="btn sm" onclick="clearLog()">Leeren</button>` : ""}</div><div class="log" id="log"></div></div></aside></div>`;
   if (G.tab === "board") wbRender();
+  if (G.tab === "rules") rlMount();
   renderRoller(); renderLog();
 }
 function copyLink() { const u = location.href; (navigator.clipboard?.writeText(u) || Promise.reject()).then(() => toast("Link zur Runde kopiert."), () => uiPrompt("Link zur Runde", u)); }
+
+// ===================== Regeln =====================
+// Der Regeltext liegt als Markdown in public/regeln.md und wird beim ersten Öffnen des Tabs geladen.
+// Die Ansicht ist ein festes DOM-Element, das bei jedem Neuzeichnen nur wieder eingehängt wird:
+// so bleiben Scrollposition, Suchbegriff und Fokus erhalten, wenn andere Mitspielende etwas ändern.
+const RL = { el: null, html: "", heads: [], hits: [], cur: -1, q: "", keep: null, loading: false, t: 0 };
+function rlTocPref() { try { const v = localStorage.getItem("zk.rulesToc"); if (v !== null) return v === "1"; } catch {} return !matchMedia("(max-width:760px)").matches; }
+function rlInline(t) {
+  return esc(t).replace(/\\([*_|\\])/g, (m, c) => `&#${c.charCodeAt(0)};`).replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>').replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/__(.+?)__/g, "<b>$1</b>")
+    .replace(/(^|[\s(„"])\*(?!\s)(.+?)\*(?=[\s).,;:!?“"]|$)/g, "$1<i>$2</i>").replace(/(^|[\s(„"])_(?!\s)(.+?)_(?=[\s).,;:!?“"]|$)/g, "$1<i>$2</i>")
+    .replace(/ {2,}$|\\$/gm, "<br>");
+}
+function rlMd(md) {
+  const L = md.replace(/\r\n?/g, "\n").replace(/\t/g, "    ").split("\n"), out = [], heads = [];
+  const isList = l => /^\s*([-*+•]|\d+[.)])\s+/.test(l), isHead = l => /^#{1,6}\s/.test(l), isRule = l => /^\s*([-*_])(\s*\1){2,}\s*$/.test(l);
+  const isTable = i => /^\s*\|/.test(L[i]) && /^\s*\|?\s*:?-{2,}/.test(L[i + 1] || "");
+  const cells = l => l.trim().replace(/^\||\|$/g, "").split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, "|"));
+  let i = 0;
+  while (i < L.length) {
+    const l = L[i];
+    if (!l.trim()) { i++; continue; }
+    let m;
+    if ((m = l.match(/^(#{1,6})\s+(.*?)\s*#*\s*$/))) { const lv = Math.min(m[1].length, 4), n = heads.length; heads.push({ lv, t: m[2].replace(/[*_`]/g, "") }); out.push(`<h${lv} id="rl-h${n}" data-h="${n}">${rlInline(m[2])}</h${lv}>`); i++; continue; }
+    if (isRule(l)) { out.push("<hr>"); i++; continue; }
+    if (isTable(i)) {
+      const al = cells(L[i + 1]).map(c => /:-+:$/.test(c) ? "center" : /-:$/.test(c) ? "right" : "");
+      const row = (r, tag) => `<tr>${cells(r).map((c, k) => `<${tag}${al[k] ? ` style="text-align:${al[k]}"` : ""}>${rlInline(c)}</${tag}>`).join("")}</tr>`;
+      let h = `<table><thead>${row(L[i], "th")}</thead><tbody>`; i += 2;
+      while (i < L.length && /^\s*\|/.test(L[i])) h += row(L[i++], "td");
+      out.push(h + "</tbody></table>"); continue;
+    }
+    if (/^\s*>/.test(l)) { const q = []; while (i < L.length && /^\s*>/.test(L[i])) q.push(L[i++].replace(/^\s*>\s?/, "")); out.push(`<blockquote>${rlMd(q.join("\n")).html}</blockquote>`); continue; }
+    if (isList(l)) {
+      const st = []; let h = "";
+      while (i < L.length && (isList(L[i]) || (L[i].trim() && /^\s+/.test(L[i]) && st.length) || (!L[i].trim() && isList(L[i + 1] || "")))) {
+        const x = L[i++]; if (!x.trim()) continue;
+        const lm = x.match(/^(\s*)([-*+•]|\d+[.)])\s+(.*)$/);
+        if (!lm) { h += " " + rlInline(x.trim()); continue; }
+        const ind = lm[1].length, tp = /\d/.test(lm[2]) ? "ol" : "ul";
+        while (st.length && ind < st[st.length - 1].ind) h += `</li></${st.pop().tp}>`;
+        if (!st.length || ind > st[st.length - 1].ind) { st.push({ ind, tp }); h += `<${tp}${tp === "ol" && +lm[2] > 1 ? ` start="${parseInt(lm[2])}"` : ""}><li>`; }
+        else h += "</li><li>";
+        h += rlInline(lm[3]);
+      }
+      while (st.length) h += `</li></${st.pop().tp}>`;
+      out.push(h); continue;
+    }
+    const p = [];
+    while (i < L.length && L[i].trim() && !isHead(L[i]) && !isList(L[i]) && !isRule(L[i]) && !isTable(i) && !/^\s*>/.test(L[i])) p.push(L[i++].trim());
+    out.push(`<p>${p.map(rlInline).join(" ").replace(/<br> /g, "<br>")}</p>`);
+  }
+  return { html: out.join("\n"), heads };
+}
+function rlBuild() {
+  const el = document.createElement("div");
+  el.className = "rl" + (rlTocPref() ? "" : " toc-off");
+  el.innerHTML = `<div class="rl-bar"><button class="btn" data-a="toc" title="Inhaltsverzeichnis ein- oder ausklappen">☰ <span class="small">Inhalt</span></button>
+    <label class="q"><input type="search" placeholder="In den Regeln suchen …" aria-label="In den Regeln suchen" autocomplete="off" spellcheck="false"></label>
+    <span class="cnt"></span><button class="btn" data-a="prev" title="Vorheriger Treffer (Umschalt+Enter)">↑</button><button class="btn" data-a="next" title="Nächster Treffer (Enter)">↓</button></div>
+    <div class="rl-body"><nav class="rl-toc" aria-label="Inhaltsverzeichnis"></nav><article class="rl-txt"><p class="mute">Lade Regeln …</p></article></div>`;
+  const q = el.querySelector("input"), txt = el.querySelector(".rl-txt"), toc = el.querySelector(".rl-toc");
+  el.querySelector("[data-a=toc]").onclick = () => { const off = el.classList.toggle("toc-off"); try { localStorage.setItem("zk.rulesToc", off ? "0" : "1"); } catch {} };
+  el.querySelector("[data-a=prev]").onclick = () => rlStep(-1);
+  el.querySelector("[data-a=next]").onclick = () => rlStep(1);
+  q.addEventListener("input", () => { clearTimeout(RL.t); RL.t = setTimeout(() => rlSearch(q.value), 160); });
+  q.addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); clearTimeout(RL.t); if (q.value !== RL.q) rlSearch(q.value); else rlStep(e.shiftKey ? -1 : 1); }
+    if (e.key === "Escape") { q.value = ""; rlSearch(""); }
+  });
+  toc.addEventListener("click", e => {
+    const a = e.target.closest("a[data-h]"); if (!a) return; e.preventDefault();
+    const h = txt.querySelector(`[data-h="${a.dataset.h}"]`); if (h) rlScrollTo(h, 6);
+    if (matchMedia("(max-width:760px)").matches) el.classList.add("toc-off");
+  });
+  let raf = 0; txt.addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; rlSpy(); }); }, { passive: true });
+  return el;
+}
+function rlScrollTo(node, off) { const txt = RL.el.querySelector(".rl-txt"); txt.scrollTop += node.getBoundingClientRect().top - txt.getBoundingClientRect().top - off; }
+async function rlLoad() {
+  if (RL.loading || RL.html) return; RL.loading = true;
+  const txt = RL.el.querySelector(".rl-txt");
+  try {
+    const r = await fetch("regeln.md", { cache: "no-cache" });
+    if (!r.ok) throw new Error(r.status === 404 ? "Die Regeldatei fehlt auf dem Server." : "Fehler " + r.status);
+    const { html, heads } = rlMd(await r.text());
+    RL.html = html || `<p class="mute">Die Regeldatei ist leer.</p>`; RL.heads = heads;
+    txt.innerHTML = RL.html; rlToc(); rlSpy();
+    const q = RL.el.querySelector("input").value; if (q) rlSearch(q);
+  } catch (e) { txt.innerHTML = `<p class="bad">Die Regeln konnten nicht geladen werden. ${esc(e.message || "")}</p><button class="btn" onclick="RL.loading=false;rlLoad()">Erneut versuchen</button>`; }
+  RL.loading = false;
+}
+function rlToc(counts) {
+  const toc = RL.el.querySelector(".rl-toc"), shown = RL.heads.map((h, i) => ({ ...h, i })).filter(h => h.lv <= 3);
+  const min = Math.min(...shown.map(h => h.lv), 9), q = !!RL.q;
+  toc.innerHTML = shown.length ? shown.map(h => { const c = counts ? counts[h.i] : 0; return `<a href="#rl-h${h.i}" data-h="${h.i}" class="l${h.lv - min + 1}${q && !c ? " nohit" : ""}">${esc(h.t)}${q && c ? `<i>${c}</i>` : ""}</a>`; }).join("") : `<p class="mute small" style="padding:4px 6px">Keine Kapitel gefunden.</p>`;
+  rlSpy(true);
+}
+function rlSpy(force) {
+  if (!RL.el) return;
+  const txt = RL.el.querySelector(".rl-txt"), toc = RL.el.querySelector(".rl-toc"), top = txt.getBoundingClientRect().top + 40;
+  let cur = null;
+  for (const h of txt.querySelectorAll("h1,h2,h3")) { if (h.getBoundingClientRect().top <= top) cur = h.dataset.h; else break; }
+  if (cur === null && RL.heads.length) cur = txt.querySelector("h1,h2,h3")?.dataset.h ?? null;
+  const prev = toc.querySelector("a.on"), a = cur !== null ? toc.querySelector(`a[data-h="${cur}"]`) : null;
+  if (prev === a && !force) return;
+  prev?.classList.remove("on");
+  if (a) { a.classList.add("on"); if (a.offsetTop < toc.scrollTop || a.offsetTop + a.offsetHeight > toc.scrollTop + toc.clientHeight) toc.scrollTop = a.offsetTop - toc.clientHeight / 3; }
+}
+function rlSearch(raw) {
+  const q = raw.trim(), txt = RL.el.querySelector(".rl-txt"), cnt = RL.el.querySelector(".cnt");
+  RL.q = q.length >= 2 ? q : ""; RL.hits = []; RL.cur = -1;
+  if (!RL.html) return;
+  const keepTop = txt.scrollTop;
+  txt.innerHTML = RL.html;
+  if (!RL.q) { cnt.textContent = ""; rlToc(); txt.scrollTop = keepTop; return; }
+  const needle = RL.q.toLocaleLowerCase("de"), nodes = [];
+  let sec = -1;
+  const w = document.createTreeWalker(txt, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) {
+    if (n.nodeType === 1) { if (n.dataset.h !== undefined) sec = +n.dataset.h; continue; }
+    if (n.nodeValue.toLocaleLowerCase("de").includes(needle)) nodes.push([n, sec]);
+  }
+  const direct = {};
+  for (const [n, s] of nodes) {
+    const v = n.nodeValue, low = v.toLocaleLowerCase("de"), frag = document.createDocumentFragment();
+    let p = 0, k;
+    while ((k = low.indexOf(needle, p)) !== -1) {
+      if (k > p) frag.append(v.slice(p, k));
+      const m = document.createElement("mark"); m.textContent = v.slice(k, k + needle.length); frag.append(m); RL.hits.push(m);
+      direct[s] = (direct[s] || 0) + 1; p = k + needle.length;
+    }
+    frag.append(v.slice(p)); n.replaceWith(frag);
+  }
+  // Treffer je Kapitel einschließlich Unterkapitel
+  const counts = RL.heads.map((h, i) => { let c = direct[i] || 0; for (let j = i + 1; j < RL.heads.length && RL.heads[j].lv > h.lv; j++) c += direct[j] || 0; return c; });
+  rlToc(counts);
+  txt.scrollTop = keepTop;
+  if (!RL.hits.length) { cnt.textContent = "0 Treffer"; return; }
+  const top = txt.getBoundingClientRect().top;
+  const first = RL.hits.findIndex(m => m.getBoundingClientRect().top >= top);
+  rlGo(first === -1 ? 0 : first);
+}
+function rlStep(d) { if (!RL.hits.length) { RL.el.querySelector("input").focus(); return; } rlGo((RL.cur + d + RL.hits.length) % RL.hits.length); }
+function rlGo(i) {
+  RL.hits[RL.cur]?.classList.remove("cur"); RL.cur = i;
+  const m = RL.hits[i], txt = RL.el.querySelector(".rl-txt");
+  m.classList.add("cur"); rlScrollTo(m, txt.clientHeight / 3);
+  RL.el.querySelector(".cnt").textContent = `${i + 1} / ${RL.hits.length}`;
+}
+function rlSave() {
+  if (!RL.el?.isConnected) return;
+  const q = RL.el.querySelector("input"), f = document.activeElement === q;
+  RL.keep = { top: RL.el.querySelector(".rl-txt").scrollTop, toc: RL.el.querySelector(".rl-toc").scrollTop, f, s0: f ? q.selectionStart : 0, s1: f ? q.selectionEnd : 0 };
+}
+function rlMount() {
+  const slot = $("#rl-slot"); if (!slot) return;
+  if (!RL.el) RL.el = rlBuild();
+  slot.replaceWith(RL.el);
+  const k = RL.keep; RL.keep = null;
+  if (k) {
+    RL.el.querySelector(".rl-txt").scrollTop = k.top; RL.el.querySelector(".rl-toc").scrollTop = k.toc;
+    if (k.f) { const q = RL.el.querySelector("input"); q.focus({ preventScroll: true }); try { q.setSelectionRange(k.s0, k.s1); } catch {} }
+  }
+  rlLoad();
+}
 
 // ===================== Würfel =====================
 const d10 = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return (a[0] % 10) + 1; };
@@ -1409,6 +1616,7 @@ document.addEventListener("pointerup", () => {
   }
 });
 document.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f" && S.view === "game" && S.G?.tab === "rules" && RL.el?.isConnected) { e.preventDefault(); const q = RL.el.querySelector("input"); q.focus(); q.select(); return; }
   if ((e.key === "Delete" || e.key === "Backspace") && S.G?.sel && S.G.tab === "board" && !e.target.closest("input,textarea,select")) { e.preventDefault(); wbDelete(S.G.sel); }
 });
 // Skalierung fest in die Geometrie übernehmen (Strichstärke bleibt gleich, Text/Marker wachsen mit)

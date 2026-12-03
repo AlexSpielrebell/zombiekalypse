@@ -26,6 +26,9 @@ eigener kleiner Server, kein Konto nötig. Wer die Adresse öffnet, gibt einmal 
   (+ Übertrag aus der Vorrunde, Überraschte in Runde 1 nur den Grundwert). Die Liste ist absteigend sortiert; wer oben steht, gibt die Kosten
   seiner Aktion an (0 = abwarten und eine Position nach unten rutschen, X = passen). Bei 0 Punkten passt man automatisch, verteidigen (−2) geht
   immer, auch ins Minus. Haben alle gepasst, beginnt die nächste Runde von selbst.
+- **Regeln** (Reiter „📖 Regeln“): das komplette Regelwerk (V12) als scrollbarer Text. Oben eine feste Suchleiste mit Trefferzähler
+  (Enter/↓ nächster Treffer, Umschalt+Enter/↑ vorheriger, Esc leert), links ein einklappbares Inhaltsverzeichnis zum Springen,
+  das bei einer Suche die Treffer je Kapitel zeigt.
 - **Würfel**: Proben mit Attribut + Fertigkeit, Zustände Ruhe/Normal/Stress/Krise, Stresswürfel einsetzen und Wurf wiederholen,
   Initiative (2W10 + Körper + Willen) und Schaden gegen einen Rüstungswert. Alle Würfe erscheinen im gemeinsamen Protokoll.
 
@@ -38,6 +41,7 @@ Die Regeln in der App folgen dem Regelstand vom 24.11.2026.
 | `server.js` | Server (reines Node.js, keine Pakete): liefert die Seite aus, speichert die Daten, verteilt Änderungen live (Server-Sent Events) und prüft Schreibrechte |
 | `public/index.html` | Die komplette App |
 | `public/adapter.js` | Verbindung zwischen Seite und Server |
+| `public/regeln.md` | Regeltext für den Reiter „Regeln“ (Markdown). Für eine neue Regelversion nur diese Datei ersetzen |
 | `render.yaml` | Konfiguration für Render (Blueprint, kostenloser Plan) |
 
 ## Lokal ausprobieren
