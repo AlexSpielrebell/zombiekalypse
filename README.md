@@ -34,6 +34,13 @@ eigener kleiner Server, kein Konto nötig. Wer die Adresse öffnet, gibt einmal 
 
 Die Regeln in der App folgen dem Regelstand vom 24.11.2026.
 
+## Verbindung zum RPG-Tisch
+
+Der neue gemeinsame Tisch (rpg.spielrebellen.de) holt die eigenen Charaktere dieses Browsers über
+`public/bruecke.html`: Der RPG-Tisch lädt die Seite unsichtbar, sie liest die Sicherungskopie im Browser
+(`zk-chars-<kennung>`) und gibt sie nur an rpg.spielrebellen.de weiter. Sie schreibt nichts.
+`/#neu` öffnet direkt den Editor für einen neuen Charakter (der Knopf „+ Neuer Charakter“ im RPG-Tisch führt dorthin).
+
 ## Dateien
 
 | Datei | Zweck |
@@ -41,6 +48,7 @@ Die Regeln in der App folgen dem Regelstand vom 24.11.2026.
 | `server.js` | Server (reines Node.js, keine Pakete): liefert die Seite aus, speichert die Daten, verteilt Änderungen live (Server-Sent Events) und prüft Schreibrechte |
 | `public/index.html` | Die komplette App |
 | `public/adapter.js` | Verbindung zwischen Seite und Server |
+| `public/bruecke.html` | Gibt die eigenen Charaktere an den RPG-Tisch weiter (nur lesend) |
 | `public/regeln.md` | Regeltext für den Reiter „Regeln“ (Markdown). Für eine neue Regelversion nur diese Datei ersetzen |
 | `render.yaml` | Konfiguration für Render (Blueprint, kostenloser Plan) |
 

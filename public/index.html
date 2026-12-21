@@ -347,7 +347,9 @@ async function boot() {
   unsubHome.push(DB.collection(`chars/${UID}/c`).onSnapshot(s => { S.myChars = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); mirrorChars(); if (S.view === "home") render(); }, writeErr));
   unsubHome.push(DB.collection("games").onSnapshot(s => { S.games = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); if (S.view === "home") render(); }, writeErr));
   const h = new URLSearchParams(location.hash.slice(1));
-  if (h.get("runde")) openGame(h.get("runde")); else render();
+  // #neu: direkt einen neuen Charakter anlegen (z. B. vom RPG-Tisch aus geöffnet)
+  if (h.has("neu")) { history.replaceState(null, "", location.pathname); editChar(); }
+  else if (h.get("runde")) openGame(h.get("runde")); else render();
 }
 async function askName(first) {
   let n = "";

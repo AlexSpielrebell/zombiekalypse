@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Brücke zum RPG-Tisch</title>
+</head>
+<body>
+<script>
+// Brücke zum RPG-Tisch (rpg.spielrebellen.de)
+// Der RPG-Tisch lädt diese Seite unsichtbar. Sie liest die Sicherungskopie der eigenen Charaktere aus dem
+// Browserspeicher dieses Tischs und reicht sie NUR an den RPG-Tisch weiter. Sie schreibt nichts.
+(function () {
+  "use strict";
+  var ALLOWED = ["https://rpg.spielrebellen.de", "http://localhost:5173", "http://localhost:3000"];
+  var parentOrigin = null;
+
+  function json(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
+
+  function readChars() {
+    var uid = localStorage.getItem("zk-uid");
+    if (!uid) return [];
+    var local = json("zk-chars-" + uid) || {}, gone = json("zk-chars-" + uid + "-deleted") || [];
+    return Object.keys(local).filter(function (id) { return gone.indexOf(id) < 0 && local[id] && local[id].attrs; }).map(function (id) {
+      var c = local[id];
+      return { id: id, name: c.name || "Unbenannt", concept: c.concept || "", updatedAt: c.updatedAt || c.createdAt || 0, data: c };
+    });
+  }
+
+  window.addEventListener("message", function (e) {
+    if (e.source !== window.parent || ALLOWED.indexOf(e.origin) < 0) return;
+    var m = e.data || {};
+    if (m.type === "rpg:list") {
+      parentOrigin = e.origin;
+      window.parent.postMessage({ type: "rpg:chars", nonce: m.nonce, system: "zombiekalypse", chars: readChars() }, e.origin);
+    }
+  });
+
+  // Ändert sich die Sicherungskopie (z. B. weil im anderen Fenster ein Charakter gespeichert wurde), Bescheid geben
+  window.addEventListener("storage", function (e) {
+    if (parentOrigin && e.key && e.key.indexOf("zk-chars-") === 0) window.parent.postMessage({ type: "rpg:changed", system: "zombiekalypse" }, parentOrigin);
+  });
+
+  // Bereit-Meldung enthält keine Daten
+  if (window.parent !== window) window.parent.postMessage({ type: "rpg:ready", system: "zombiekalypse" }, "*");
+})();
+</script>
+</body>
+</html>
