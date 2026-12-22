@@ -1,3 +1,8 @@
+> **Stand Dezember 2026:** Diese Seite ist nur noch der **Charaktergenerator** für Zombiekalypse.
+> Gespielt wird am gemeinsamen RPG-Tisch: **https://rpg.spielrebellen.de** (dort holt man die Charaktere über
+> „Charakterliste“ an den Tisch, die Brücke `public/bruecke.html` reicht sie weiter). Der alte Spieltisch liegt in
+> `legacy/` und wird nicht mehr ausgerollt. Der Server (`server.js`) läuft weiter, weil er die Charaktere speichert.
+
 # Zombiekalypse – Online-Spieltisch
 
 Spieltisch für das Rollenspiel **Zombiekalypse**, aufgebaut wie das Daggerheart-Tool:

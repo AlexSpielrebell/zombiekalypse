@@ -13,6 +13,18 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--font)}
+body{background:transparent}
+/* Hintergrund: Zombie-Horde vor brennendem Himmel, abgedunkelt für gute Lesbarkeit */
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(15,17,15,.3),rgba(15,17,15,.78) 75%),url(hintergrund.webp) center 20%/cover no-repeat}
+.card,.sheet,.ed .card{background:rgba(27,31,27,.92);backdrop-filter:blur(6px)}
+.top{background:rgba(11,13,11,.88)!important;backdrop-filter:blur(6px)}
+.top .tolink{margin-left:auto;color:#121410;background:var(--acc);border-radius:8px;padding:6px 12px;font-weight:600;text-decoration:none;white-space:nowrap}
+.top .tolink+.who{margin-left:10px}
+.hero{display:flex;gap:16px;align-items:center;flex-wrap:wrap;background:rgba(20,24,18,.85)!important;backdrop-filter:blur(6px)}
+.hero h1{margin:0}
+.btn.big{display:inline-flex;flex-direction:column;align-items:center;gap:2px;padding:12px 20px;font-size:17px;text-decoration:none}
+.btn.big .small{font-size:12px;opacity:.75;font-weight:500}
+@media (max-width:760px){.list .item{flex-wrap:wrap}.list .item>.grow{flex:1 1 calc(100% - 60px)}.top .tolink{padding:5px 9px;font-size:13px}.top .who{display:none}}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 input,select,textarea{background:var(--bg2);border:1px solid var(--line2);border-radius:8px;padding:7px 9px;width:100%;min-width:0}
@@ -39,9 +51,9 @@ a{color:var(--acc)}
 .brand .z{width:30px;height:30px;border-radius:50%;background:var(--acc);color:#11160b;display:grid;place-items:center;font-size:18px}
 .top .who{margin-left:auto;font-size:13px}
 .top .who button{background:none;border:0;color:var(--acc);text-decoration:underline;padding:0}
-main{max-width:1200px;margin:0 auto;padding:18px 16px 40px}
+main{max-width:none;margin:0;padding:18px clamp(14px,2.5vw,40px) 40px}
 /* Start */
-.home{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.home{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 .list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 .item{display:flex;gap:10px;align-items:center;background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:9px 11px}
 .item .t{font-weight:700}.item .s{font-size:13px;color:var(--mute)}
@@ -239,7 +251,8 @@ table.wt th{color:var(--mute);font-weight:600;font-size:12px;text-transform:uppe
 </head>
 <body>
 <header class="top">
-  <button class="brand" onclick="go('home')"><span class="z">Z</span><span>ZOMBIEKALYPSE<span class="sub mute" style="font-family:var(--font);font-size:13px;letter-spacing:0"> · Spieltisch</span></span></button>
+  <button class="brand" onclick="go('home')"><span class="z">Z</span><span>ZOMBIEKALYPSE<span class="sub mute" style="font-family:var(--font);font-size:13px;letter-spacing:0"> · Charaktergenerator</span></span></button>
+  <a class="tolink" href="https://rpg.spielrebellen.de/" target="_blank" rel="noopener" title="Zum gemeinsamen Spieltisch der Spielrebellen">🎲 Zum Spieltisch</a>
   <div class="who" id="who"></div>
 </header>
 <main id="app"><p class="mute">Verbinde …</p></main>
@@ -345,20 +358,20 @@ async function boot() {
   if (!MYNAME) await askName(true);
   renderWho();
   unsubHome.push(DB.collection(`chars/${UID}/c`).onSnapshot(s => { S.myChars = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); mirrorChars(); if (S.view === "home") render(); }, writeErr));
-  unsubHome.push(DB.collection("games").onSnapshot(s => { S.games = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); if (S.view === "home") render(); }, writeErr));
   const h = new URLSearchParams(location.hash.slice(1));
   // #neu: direkt einen neuen Charakter anlegen (z. B. vom RPG-Tisch aus geöffnet)
   if (h.has("neu")) { history.replaceState(null, "", location.pathname); editChar(); }
-  else if (h.get("runde")) openGame(h.get("runde")); else render();
+  else if (h.get("runde")) { history.replaceState(null, "", location.pathname); render(); toast("Spielrunden gibt es jetzt am RPG-Tisch: rpg.spielrebellen.de"); }
+  else render();
 }
 async function askName(first) {
   let n = "";
-  while (!n) { n = ((await uiPrompt(first ? "Willkommen am Spieltisch! Wie sollen dich die anderen sehen? (Dein Name)" : "Dein Name", MYNAME)) || "").trim(); if (!first && !n) return; }
+  while (!n) { n = ((await uiPrompt(first ? "Willkommen beim Charaktergenerator! Wie heißt du? (Dein Name)" : "Dein Name", MYNAME)) || "").trim(); if (!first && !n) return; }
   MYNAME = n.slice(0, 40); if (window.__zkSetName) await window.__zkSetName(MYNAME);
   renderWho();
   if (S.G?.members?.[UID]) DB.doc(`games/${S.G.id}/members/${UID}`).update({ name: MYNAME }).catch(() => {});
 }
-function renderWho() { $("#who").innerHTML = `Du spielst als <b>${esc(MYNAME || "?")}</b> · <button onclick="askName(false)">ändern</button>`; }
+function renderWho() { $("#who").innerHTML = `<b>${esc(MYNAME || "?")}</b> · <button onclick="askName(false)">ändern</button>`; }
 function go(v) { if (v === "home") { closeGame(); S.edit = null; history.replaceState(null, "", location.pathname); } S.view = v; render(); window.scrollTo(0, 0); }
 function render() {
   const app = $("#app");
@@ -366,14 +379,13 @@ function render() {
   else if (S.view === "edit") { app.innerHTML = editHTML(); renderSum(); }
   else if (S.view === "level") app.innerHTML = S.lvl ? levelHTML() : "";
   else if (S.view === "view") app.innerHTML = `<div class="row" style="margin-bottom:12px"><button class="btn" onclick="go('home')">← Zurück</button><button class="btn" onclick="editChar('${S.viewId}')">Bearbeiten</button><button class="btn" onclick="openLevel('${S.viewId}','view')">📈 Steigern</button></div>` + sheetHTML(S.myChars[S.viewId] || newChar(), { owner: UID, id: S.viewId, own: true });
-  else if (S.view === "game") renderGame();
 }
 
 // ===================== Startseite =====================
 function homeHTML() {
   const chars = Object.entries(S.myChars).sort((a, b) => (b[1].updatedAt || 0) - (a[1].updatedAt || 0));
-  const games = Object.entries(S.games).sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
-  return `<div class="hero"><h1>Willkommen am Spieltisch</h1><p>Lege deine Charaktere an und tritt einer Spielrunde bei. Dort seht ihr alle Charakterbögen der Gruppe, würfelt gemeinsam und zeichnet zusammen auf dem Whiteboard.</p></div>
+  return `<div class="hero"><div class="grow"><h1>Charaktergenerator</h1><p>Lege hier deine Überlebenden für Zombiekalypse an, bearbeite und steigere sie. Gespielt wird am gemeinsamen RPG-Tisch der Spielrebellen – dort holst du deine Charaktere mit „Charakterliste“ an den Tisch.</p></div>
+    <a class="btn pri big" href="${RPG_URL}" target="_blank" rel="noopener">🎲 Zum Spieltisch<span class="small">rpg.spielrebellen.de</span></a></div>
   <div class="home">
     <div class="card"><div class="row"><h2 class="grow">Meine Charaktere</h2><button class="btn" title="Charakter aus JSON-Export oder Excel-Charakterblatt (.xlsx) importieren" onclick="importChar()">Importieren (JSON/Excel)</button><button class="btn pri" onclick="editChar()">+ Neuer Charakter</button></div>
       <div class="list">${chars.length ? chars.map(([id, c]) => `<div class="item"><div class="av" style="--c:${esc(c.color)};width:38px;height:38px;font-size:16px">${esc(initials(c.name))}</div>
@@ -382,27 +394,8 @@ function homeHTML() {
         <button class="btn sm" title="Als JSON speichern" onclick="exportChar('${id}')">⇩</button><button class="btn sm danger" title="Löschen" onclick="delChar('${id}')">✕</button></div>`).join("")
         : `<div class="empty">Noch keine Charaktere. Leg deinen ersten Überlebenden an.</div>`}</div>
       <p class="small mute">Charaktere liegen auf dem Server, mit einer Sicherungskopie in diesem Browser: Gehen sie auf dem Server verloren, stellt die App sie beim nächsten Öffnen wieder her. Auf ein anderes Gerät per Export/Import mitnehmen.</p></div>
-    <div class="card"><div class="row"><h2 class="grow">Spielrunden</h2><button class="btn pri" onclick="newGame()">+ Neue Runde</button></div>
-      <div class="list">${games.length ? games.map(([id, g]) => `<div class="item"><div class="grow"><div class="t">${esc(g.name || "Runde")}</div><div class="s">angelegt von ${esc(g.ownerName || g.gmName || "?")}${(g.owner || g.gm) === UID ? " (du)" : ""}</div></div>
-        <button class="btn sm pri" onclick="openGame('${id}')">Öffnen</button>${(g.owner || g.gm) === UID ? `<button class="btn sm danger" title="Runde löschen" onclick="delGame('${id}')">✕</button>` : ""}</div>`).join("")
-        : `<div class="empty">Noch keine Runde. Wer die Runde anlegt, ist die Spielleitung.</div>`}</div></div>
   </div>`;
 }
-async function newGame() {
-  const name = ((await uiPrompt("Name der Spielrunde", "Tag 1 nach dem Ausbruch")) || "").trim(); if (!name) return;
-  const id = "g" + rid();
-  try {
-    await DB.doc(`games/${id}`).set({ name: name.slice(0, 80), owner: UID, ownerName: MYNAME, createdAt: Date.now() });
-    openGame(id);
-  } catch (e) { writeErr(e); }
-}
-async function delGame(id) {
-  if (!await uiConfirm(`Runde „${S.games[id]?.name}“ mit Whiteboard und Würfelprotokoll für alle löschen? Die Charaktere bleiben erhalten.`, "Löschen")) return;
-  for (const sub of ["members", "board", "tokens", "rolls", "combat"]) { const s = await DB.collection(`games/${id}/${sub}`).get(); for (const d of s.docs) if (!(sub === "members" && d.id === UID)) await DB.doc(`games/${id}/${sub}/${d.id}`).delete().catch(() => {}); }
-  await DB.doc(`games/${id}/members/${UID}`).delete().catch(() => {});
-  await DB.doc(`games/${id}`).delete().catch(writeErr);
-}
-
 // ===================== Charaktere: Verwaltung =====================
 function viewChar(id) { S.viewId = id; go("view"); }
 function editChar(id) {
@@ -795,7 +788,7 @@ function editHTML() {
     <section class="card"><h3>Wer bist du?</h3><p class="small mute" style="margin-top:4px">Name, Beruf, Eigenarten. Für den Anfang eignen sich Stereotype: Haudrauf, Forscherin, „Kumpel von nebenan“.</p>
       <div class="grid2"><label class="f"><span>Name</span>${inp("name", c.name, "z. B. Johnny Miller")}</label><label class="f"><span>Beruf / Konzept</span>${inp("concept", c.concept, "z. B. Mechaniker")}</label>
       <label class="f"><span>Alter</span>${inp("age", c.age)}</label><label class="f"><span>Geschlecht</span>${inp("gender", c.gender)}</label>
-      <label class="f"><span>Statur</span>${inp("build", c.build)}</label><label class="f"><span>Farbe (Figur auf dem Whiteboard)</span><input type="color" data-k="color" value="${esc(c.color)}" oninput="edInput(this)" style="height:38px;padding:3px"></label></div>
+      <label class="f"><span>Statur</span>${inp("build", c.build)}</label><label class="f"><span>Farbe (Spielfigur auf der Karte)</span><input type="color" data-k="color" value="${esc(c.color)}" oninput="edInput(this)" style="height:38px;padding:3px"></label></div>
       <label class="f" style="margin-top:10px"><span>Beschreibung, Stimme, Eigenarten</span><textarea data-k="desc" oninput="edInput(this)">${esc(c.desc)}</textarea></label></section>
 
     <section class="card"><div class="row"><h3 class="grow">Attribute</h3><label class="f" style="flex-direction:row;align-items:center;gap:6px"><span>Punkte</span><select data-k="attrBudget" data-num onchange="edInput(this)" style="width:auto">${opt(ATTR_BUDGETS, c.attrBudget)}</select></label></div>
@@ -888,776 +881,11 @@ function charMark(owner, id, key, on) {
   else { const i = +key.slice(1); c.custom[i].mark = on; DB.doc(charPath(owner, id)).update({ custom: c.custom }).catch(writeErr); }
 }
 
-// ===================== Spielrunde =====================
-let gUnsub = [];
-function closeGame() { gUnsub.forEach(u => u()); gUnsub = []; if (S.G) Object.values(S.G.charSubs).forEach(u => u()); S.G = null; }
-async function openGame(id) {
-  closeGame();
-  S.G = { id, game: null, members: {}, chars: {}, charSubs: {}, board: {}, tokens: {}, rolls: [], tab: "party", tool: "pen", color: "#9fd24a", width: 4, fill: false, zoom: 1, sel: null, stamp: "🧟",
-    roll: { what: "", state: "normal", mod: 0, sd: 0, wp: 0, armor: 7, extra: 0, free: 3 }, combat: null, cf: { name: "Zombie", count: 3, base: 4, group: true } };
-  S.view = "game"; history.replaceState(null, "", "#runde=" + id);
-  const G = S.G;
-  gUnsub.push(DB.doc(`games/${id}`).onSnapshot(s => {
-    if (S.G !== G) return;
-    if (!s.exists) { toast("Diese Runde gibt es nicht (mehr)."); go("home"); return; }
-    G.game = s.data(); render();
-  }, writeErr));
-  gUnsub.push(DB.collection(`games/${id}/members`).onSnapshot(s => {
-    if (S.G !== G) return;
-    G.members = Object.fromEntries(s.docs.map(d => [d.id, d.data()]));
-    syncCharSubs(); if (G.tab === "board") wbRender(); else render();
-  }, writeErr));
-  gUnsub.push(DB.collection(`games/${id}/board`).onSnapshot(s => { if (S.G !== G) return; G.board = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); if (G.tab === "board" && !WD) wbRender(); }, writeErr));
-  gUnsub.push(DB.collection(`games/${id}/tokens`).onSnapshot(s => { if (S.G !== G) return; G.tokens = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); if (G.tab === "board" && !WD) wbRender(); }, writeErr));
-  gUnsub.push(DB.doc(`games/${id}/combat/state`).onSnapshot(s => { if (S.G !== G) return; G.combat = s.exists ? s.data() : null; if (G.tab === "combat") render(); else renderTabs(); }, writeErr));
-  gUnsub.push(DB.collection(`games/${id}/rolls`).orderBy("ts", "desc").limit(60).onSnapshot(s => { if (S.G !== G) return; G.rolls = s.docs.map(d => ({ id: d.id, ...d.data() })); renderLog(); }, writeErr));
-  render();
-}
-function syncCharSubs() {
-  const G = S.G, want = new Set();
-  for (const m of Object.values(G.members)) if (m.charId && m.charOwner) want.add(`${m.charOwner}/${m.charId}`);
-  for (const k of Object.keys(G.charSubs)) if (!want.has(k)) { G.charSubs[k](); delete G.charSubs[k]; delete G.chars[k]; }
-  for (const k of want) if (!G.charSubs[k]) {
-    const [o, c] = k.split("/");
-    G.charSubs[k] = DB.doc(charPath(o, c)).onSnapshot(s => { if (S.G !== G) return; if (s.exists) G.chars[k] = s.data(); else delete G.chars[k]; if (G.tab === "board") wbRender(); else render(); if (o === UID) renderRoller(); }, () => {});
-  }
-}
-const isGM = () => S.G?.members?.[UID]?.role === "gm";
-const myMember = () => S.G?.members?.[UID];
-const myChar = () => { const m = myMember(); return m?.charId ? (S.G.chars[`${m.charOwner}/${m.charId}`] || S.myChars[m.charId]) : null; };
-async function joinGame(charId, role) {
-  const m = myMember(), G = S.G;
-  const data = { role: role || m?.role || "player", name: MYNAME, color: charId ? (S.myChars[charId]?.color || "#9fd24a") : (m?.color || "#e8a54b"), charOwner: charId ? UID : null, charId: charId || null, joinedAt: m?.joinedAt || Date.now() };
-  try { await DB.doc(`games/${G.id}/members/${UID}`).set(data); } catch (e) { writeErr(e); }
-}
-async function setRole(role) {
-  const m = myMember(); if (!m) return;
-  if (role === "player" && m.role === "gm" && !Object.entries(S.G.members).some(([u, x]) => u !== UID && x.role === "gm") && !await uiConfirm("Dann hat die Runde keine Spielleitung mehr. Trotzdem wechseln?", "Wechseln")) { render(); return; }
-  DB.doc(`games/${S.G.id}/members/${UID}`).update({ role, color: role === "gm" && !m.charId ? "#e8a54b" : m.color }).catch(writeErr);
-}
-async function leaveGame() {
-  if (!await uiConfirm("Die Runde verlassen? Dein Charakter bleibt erhalten.", "Verlassen")) return;
-  await DB.doc(`games/${S.G.id}/members/${UID}`).delete().catch(() => {}); go("home");
-}
-async function kick(uid) {
-  if (!await uiConfirm(`${S.G.members[uid]?.name || "Diese Person"} aus der Runde entfernen?`, "Entfernen")) return;
-  DB.doc(`games/${S.G.id}/members/${uid}`).delete().catch(writeErr);
-}
-function tabsHTML() {
-  const G = S.G, cb = G.combat, cur = cb?.round ? cbOrder()[0] : null, mine = cur && cbCanAct(cur) && (cur.kind === "pc" || isGM());
-  return `<button class="${G.tab === "party" ? "on" : ""}" onclick="setTab('party')">Charaktere</button><button class="${G.tab === "board" ? "on" : ""}" onclick="setTab('board')">Whiteboard</button><button class="${G.tab === "combat" ? "on" : ""}" onclick="setTab('combat')">⚔ Kampf${cb?.active ? (mine ? ` <span class="badge">du bist dran</span>` : ` <span class="badge off">${cb.round ? "R" + cb.round : "bereit"}</span>`) : ""}</button><button class="${G.tab === "rules" ? "on" : ""}" onclick="setTab('rules')">📖 Regeln</button>`;
-}
-function renderTabs() { const el = $("#tabs"); if (el && S.G) el.innerHTML = tabsHTML(); }
-function setTab(t) { S.G.tab = t; S.G.sel = null; render(); }
-function renderGame() {
-  const G = S.G, app = $("#app");
-  if (!G.game) { app.innerHTML = `<p class="mute">Lade Runde …</p>`; return; }
-  const m = myMember(), gm = isGM();
-  const members = Object.entries(G.members).sort((a, b) => (a[1].role === "gm" ? -1 : 0) - (b[1].role === "gm" ? -1 : 0) || (a[1].joinedAt || 0) - (b[1].joinedAt || 0));
-  const myChars = Object.entries(S.myChars);
-  let main;
-  if (G.tab === "party") {
-    const withChar = members.filter(([, x]) => x.charId);
-    main = `<div class="party">${withChar.length ? withChar.map(([u, x]) => { const c = G.chars[`${x.charOwner}/${x.charId}`]; return c ? sheetHTML(c, { owner: x.charOwner, id: x.charId, own: x.charOwner === UID, player: x.name }) : `<div class="card mute">Lade Charakter von ${esc(x.name)} …</div>`; }).join("")
-      : `<div class="empty">Noch niemand hat einen Charakter mitgebracht.</div>`}</div>`;
-  } else if (G.tab === "combat") main = combatHTML();
-  else if (G.tab === "rules") main = `<div id="rl-slot"></div>`;
-  else main = wbShell();
-  rlSave();
-  app.innerHTML = `<div class="tbl-head"><button class="btn" onclick="go('home')">←</button><h1 class="grow" style="min-width:200px">${esc(G.game.name)}</h1>
-      <div class="chips">${members.map(([u, x]) => `<span class="chip ${x.role === "gm" ? "gm" : ""}" title="${x.role === "gm" ? "Spielleitung" : "Spieler/in"}"><i style="--c:${esc(x.color)}"></i>${esc(x.name || "?")}${x.role === "gm" ? " (SL)" : ""}${gm && u !== UID ? ` <button class="x" style="font-size:13px;padding:0 0 0 4px" title="Entfernen" onclick="kick('${u}')">✕</button>` : ""}</span>`).join("")}</div></div>
-    ${!m ? `<div class="card" style="margin-bottom:12px"><h2 style="margin-bottom:4px">Wie möchtest du beitreten?</h2><p class="small mute" style="margin:0 0 10px">Die Rolle kannst du später jederzeit wechseln. Eine Runde kann mehrere Spielleitungen haben.</p>
-      <div class="joinopts"><div class="item" style="flex-direction:column;align-items:stretch"><b>Als Spieler/in</b>${myChars.length ? `<select id="joinsel">${myChars.map(([id, c]) => `<option value="${id}">${esc(c.name || "Unbenannt")}</option>`).join("")}<option value="">– ohne Charakter –</option></select><button class="btn pri" onclick="joinGame($('#joinsel').value||null,'player')">Als Spieler/in beitreten</button>` : `<span class="small mute">Du hast noch keinen Charakter.</span><div class="row"><button class="btn pri" onclick="editChar()">Charakter anlegen</button><button class="btn" onclick="joinGame(null,'player')">Ohne Charakter beitreten</button></div>`}</div>
-        <div class="item" style="flex-direction:column;align-items:stretch"><b>Als Spielleitung</b><span class="small mute">Gegner im Kampf steuern, Whiteboard und Protokoll leeren, Teilnehmende entfernen.</span><button class="btn pri" onclick="joinGame(null,'gm')">Als Spielleitung beitreten</button></div></div></div>`
-      : `<div class="row small" style="margin-bottom:10px"><span class="mute">Rolle:</span><select style="width:auto;padding:4px 8px" onchange="setRole(this.value)"><option value="player" ${m.role !== "gm" ? "selected" : ""}>Spieler/in</option><option value="gm" ${m.role === "gm" ? "selected" : ""}>Spielleitung</option></select><span class="mute">Charakter:</span><select style="width:auto;padding:4px 8px" onchange="joinGame(this.value||null)"><option value="">– keiner –</option>${myChars.map(([id, c]) => `<option value="${id}" ${m.charId === id ? "selected" : ""}>${esc(c.name || "Unbenannt")}</option>`).join("")}</select>${m.charId ? `<button class="btn sm" onclick="editChar('${m.charId}')">Bogen bearbeiten</button>` : ""}<span class="grow"></span><button class="btn sm" onclick="leaveGame()">Runde verlassen</button><button class="btn sm" onclick="copyLink()">Link kopieren</button></div>`}
-    <div class="tbl"><div><div class="tabs" id="tabs">${tabsHTML()}</div>${main}</div>
-      <aside class="side"><div class="card roller" id="roller"></div><div class="card" style="display:flex;flex-direction:column;min-height:0;flex:1"><div class="row" style="margin-bottom:8px"><h3 class="grow">Würfelprotokoll</h3>${gm ? `<button class="btn sm" onclick="clearLog()">Leeren</button>` : ""}</div><div class="log" id="log"></div></div></aside></div>`;
-  if (G.tab === "board") wbRender();
-  if (G.tab === "rules") rlMount();
-  renderRoller(); renderLog();
-}
-function copyLink() { const u = location.href; (navigator.clipboard?.writeText(u) || Promise.reject()).then(() => toast("Link zur Runde kopiert."), () => uiPrompt("Link zur Runde", u)); }
+// ===================== Spieltisch =====================
+// Der Spieltisch ist umgezogen nach https://rpg.spielrebellen.de (Code des alten Tischs: legacy/spieltisch.html).
+const RPG_URL = "https://rpg.spielrebellen.de/";
+function closeGame() { S.G = null; }
 
-// ===================== Regeln =====================
-// Der Regeltext liegt als Markdown in public/regeln.md und wird beim ersten Öffnen des Tabs geladen.
-// Die Ansicht ist ein festes DOM-Element, das bei jedem Neuzeichnen nur wieder eingehängt wird:
-// so bleiben Scrollposition, Suchbegriff und Fokus erhalten, wenn andere Mitspielende etwas ändern.
-const RL = { el: null, html: "", heads: [], hits: [], cur: -1, q: "", keep: null, loading: false, t: 0 };
-function rlTocPref() { try { const v = localStorage.getItem("zk.rulesToc"); if (v !== null) return v === "1"; } catch {} return !matchMedia("(max-width:760px)").matches; }
-function rlInline(t) {
-  return esc(t).replace(/\\([*_|\\])/g, (m, c) => `&#${c.charCodeAt(0)};`).replace(/`([^`]+)`/g, "<code>$1</code>")
-    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>').replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/__(.+?)__/g, "<b>$1</b>")
-    .replace(/(^|[\s(„"])\*(?!\s)(.+?)\*(?=[\s).,;:!?“"]|$)/g, "$1<i>$2</i>").replace(/(^|[\s(„"])_(?!\s)(.+?)_(?=[\s).,;:!?“"]|$)/g, "$1<i>$2</i>")
-    .replace(/ {2,}$|\\$/gm, "<br>");
-}
-function rlMd(md) {
-  const L = md.replace(/\r\n?/g, "\n").replace(/\t/g, "    ").split("\n"), out = [], heads = [];
-  const isList = l => /^\s*([-*+•]|\d+[.)])\s+/.test(l), isHead = l => /^#{1,6}\s/.test(l), isRule = l => /^\s*([-*_])(\s*\1){2,}\s*$/.test(l);
-  const isTable = i => /^\s*\|/.test(L[i]) && /^\s*\|?\s*:?-{2,}/.test(L[i + 1] || "");
-  const cells = l => l.trim().replace(/^\||\|$/g, "").split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, "|"));
-  let i = 0;
-  while (i < L.length) {
-    const l = L[i];
-    if (!l.trim()) { i++; continue; }
-    let m;
-    if ((m = l.match(/^(#{1,6})\s+(.*?)\s*#*\s*$/))) { const lv = Math.min(m[1].length, 4), n = heads.length; heads.push({ lv, t: m[2].replace(/[*_`]/g, "") }); out.push(`<h${lv} id="rl-h${n}" data-h="${n}">${rlInline(m[2])}</h${lv}>`); i++; continue; }
-    if (isRule(l)) { out.push("<hr>"); i++; continue; }
-    if (isTable(i)) {
-      const al = cells(L[i + 1]).map(c => /:-+:$/.test(c) ? "center" : /-:$/.test(c) ? "right" : "");
-      const row = (r, tag) => `<tr>${cells(r).map((c, k) => `<${tag}${al[k] ? ` style="text-align:${al[k]}"` : ""}>${rlInline(c)}</${tag}>`).join("")}</tr>`;
-      let h = `<table><thead>${row(L[i], "th")}</thead><tbody>`; i += 2;
-      while (i < L.length && /^\s*\|/.test(L[i])) h += row(L[i++], "td");
-      out.push(h + "</tbody></table>"); continue;
-    }
-    if (/^\s*>/.test(l)) { const q = []; while (i < L.length && /^\s*>/.test(L[i])) q.push(L[i++].replace(/^\s*>\s?/, "")); out.push(`<blockquote>${rlMd(q.join("\n")).html}</blockquote>`); continue; }
-    if (isList(l)) {
-      const st = []; let h = "";
-      while (i < L.length && (isList(L[i]) || (L[i].trim() && /^\s+/.test(L[i]) && st.length) || (!L[i].trim() && isList(L[i + 1] || "")))) {
-        const x = L[i++]; if (!x.trim()) continue;
-        const lm = x.match(/^(\s*)([-*+•]|\d+[.)])\s+(.*)$/);
-        if (!lm) { h += " " + rlInline(x.trim()); continue; }
-        const ind = lm[1].length, tp = /\d/.test(lm[2]) ? "ol" : "ul";
-        while (st.length && ind < st[st.length - 1].ind) h += `</li></${st.pop().tp}>`;
-        if (!st.length || ind > st[st.length - 1].ind) { st.push({ ind, tp }); h += `<${tp}${tp === "ol" && +lm[2] > 1 ? ` start="${parseInt(lm[2])}"` : ""}><li>`; }
-        else h += "</li><li>";
-        h += rlInline(lm[3]);
-      }
-      while (st.length) h += `</li></${st.pop().tp}>`;
-      out.push(h); continue;
-    }
-    const p = [];
-    while (i < L.length && L[i].trim() && !isHead(L[i]) && !isList(L[i]) && !isRule(L[i]) && !isTable(i) && !/^\s*>/.test(L[i])) p.push(L[i++].trim());
-    out.push(`<p>${p.map(rlInline).join(" ").replace(/<br> /g, "<br>")}</p>`);
-  }
-  return { html: out.join("\n"), heads };
-}
-function rlBuild() {
-  const el = document.createElement("div");
-  el.className = "rl" + (rlTocPref() ? "" : " toc-off");
-  el.innerHTML = `<div class="rl-bar"><button class="btn" data-a="toc" title="Inhaltsverzeichnis ein- oder ausklappen">☰ <span class="small">Inhalt</span></button>
-    <label class="q"><input type="search" placeholder="In den Regeln suchen …" aria-label="In den Regeln suchen" autocomplete="off" spellcheck="false"></label>
-    <span class="cnt"></span><button class="btn" data-a="prev" title="Vorheriger Treffer (Umschalt+Enter)">↑</button><button class="btn" data-a="next" title="Nächster Treffer (Enter)">↓</button></div>
-    <div class="rl-body"><nav class="rl-toc" aria-label="Inhaltsverzeichnis"></nav><article class="rl-txt"><p class="mute">Lade Regeln …</p></article></div>`;
-  const q = el.querySelector("input"), txt = el.querySelector(".rl-txt"), toc = el.querySelector(".rl-toc");
-  el.querySelector("[data-a=toc]").onclick = () => { const off = el.classList.toggle("toc-off"); try { localStorage.setItem("zk.rulesToc", off ? "0" : "1"); } catch {} };
-  el.querySelector("[data-a=prev]").onclick = () => rlStep(-1);
-  el.querySelector("[data-a=next]").onclick = () => rlStep(1);
-  q.addEventListener("input", () => { clearTimeout(RL.t); RL.t = setTimeout(() => rlSearch(q.value), 160); });
-  q.addEventListener("keydown", e => {
-    if (e.key === "Enter") { e.preventDefault(); clearTimeout(RL.t); if (q.value !== RL.q) rlSearch(q.value); else rlStep(e.shiftKey ? -1 : 1); }
-    if (e.key === "Escape") { q.value = ""; rlSearch(""); }
-  });
-  toc.addEventListener("click", e => {
-    const a = e.target.closest("a[data-h]"); if (!a) return; e.preventDefault();
-    const h = txt.querySelector(`[data-h="${a.dataset.h}"]`); if (h) rlScrollTo(h, 6);
-    if (matchMedia("(max-width:760px)").matches) el.classList.add("toc-off");
-  });
-  let raf = 0; txt.addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; rlSpy(); }); }, { passive: true });
-  return el;
-}
-function rlScrollTo(node, off) { const txt = RL.el.querySelector(".rl-txt"); txt.scrollTop += node.getBoundingClientRect().top - txt.getBoundingClientRect().top - off; }
-async function rlLoad() {
-  if (RL.loading || RL.html) return; RL.loading = true;
-  const txt = RL.el.querySelector(".rl-txt");
-  try {
-    const r = await fetch("regeln.md", { cache: "no-cache" });
-    if (!r.ok) throw new Error(r.status === 404 ? "Die Regeldatei fehlt auf dem Server." : "Fehler " + r.status);
-    const { html, heads } = rlMd(await r.text());
-    RL.html = html || `<p class="mute">Die Regeldatei ist leer.</p>`; RL.heads = heads;
-    txt.innerHTML = RL.html; rlToc(); rlSpy();
-    const q = RL.el.querySelector("input").value; if (q) rlSearch(q);
-  } catch (e) { txt.innerHTML = `<p class="bad">Die Regeln konnten nicht geladen werden. ${esc(e.message || "")}</p><button class="btn" onclick="RL.loading=false;rlLoad()">Erneut versuchen</button>`; }
-  RL.loading = false;
-}
-function rlToc(counts) {
-  const toc = RL.el.querySelector(".rl-toc"), shown = RL.heads.map((h, i) => ({ ...h, i })).filter(h => h.lv <= 3);
-  const min = Math.min(...shown.map(h => h.lv), 9), q = !!RL.q;
-  toc.innerHTML = shown.length ? shown.map(h => { const c = counts ? counts[h.i] : 0; return `<a href="#rl-h${h.i}" data-h="${h.i}" class="l${h.lv - min + 1}${q && !c ? " nohit" : ""}">${esc(h.t)}${q && c ? `<i>${c}</i>` : ""}</a>`; }).join("") : `<p class="mute small" style="padding:4px 6px">Keine Kapitel gefunden.</p>`;
-  rlSpy(true);
-}
-function rlSpy(force) {
-  if (!RL.el) return;
-  const txt = RL.el.querySelector(".rl-txt"), toc = RL.el.querySelector(".rl-toc"), top = txt.getBoundingClientRect().top + 40;
-  let cur = null;
-  for (const h of txt.querySelectorAll("h1,h2,h3")) { if (h.getBoundingClientRect().top <= top) cur = h.dataset.h; else break; }
-  if (cur === null && RL.heads.length) cur = txt.querySelector("h1,h2,h3")?.dataset.h ?? null;
-  const prev = toc.querySelector("a.on"), a = cur !== null ? toc.querySelector(`a[data-h="${cur}"]`) : null;
-  if (prev === a && !force) return;
-  prev?.classList.remove("on");
-  if (a) { a.classList.add("on"); if (a.offsetTop < toc.scrollTop || a.offsetTop + a.offsetHeight > toc.scrollTop + toc.clientHeight) toc.scrollTop = a.offsetTop - toc.clientHeight / 3; }
-}
-function rlSearch(raw) {
-  const q = raw.trim(), txt = RL.el.querySelector(".rl-txt"), cnt = RL.el.querySelector(".cnt");
-  RL.q = q.length >= 2 ? q : ""; RL.hits = []; RL.cur = -1;
-  if (!RL.html) return;
-  const keepTop = txt.scrollTop;
-  txt.innerHTML = RL.html;
-  if (!RL.q) { cnt.textContent = ""; rlToc(); txt.scrollTop = keepTop; return; }
-  const needle = RL.q.toLocaleLowerCase("de"), nodes = [];
-  let sec = -1;
-  const w = document.createTreeWalker(txt, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
-  for (let n = w.nextNode(); n; n = w.nextNode()) {
-    if (n.nodeType === 1) { if (n.dataset.h !== undefined) sec = +n.dataset.h; continue; }
-    if (n.nodeValue.toLocaleLowerCase("de").includes(needle)) nodes.push([n, sec]);
-  }
-  const direct = {};
-  for (const [n, s] of nodes) {
-    const v = n.nodeValue, low = v.toLocaleLowerCase("de"), frag = document.createDocumentFragment();
-    let p = 0, k;
-    while ((k = low.indexOf(needle, p)) !== -1) {
-      if (k > p) frag.append(v.slice(p, k));
-      const m = document.createElement("mark"); m.textContent = v.slice(k, k + needle.length); frag.append(m); RL.hits.push(m);
-      direct[s] = (direct[s] || 0) + 1; p = k + needle.length;
-    }
-    frag.append(v.slice(p)); n.replaceWith(frag);
-  }
-  // Treffer je Kapitel einschließlich Unterkapitel
-  const counts = RL.heads.map((h, i) => { let c = direct[i] || 0; for (let j = i + 1; j < RL.heads.length && RL.heads[j].lv > h.lv; j++) c += direct[j] || 0; return c; });
-  rlToc(counts);
-  txt.scrollTop = keepTop;
-  if (!RL.hits.length) { cnt.textContent = "0 Treffer"; return; }
-  const top = txt.getBoundingClientRect().top;
-  const first = RL.hits.findIndex(m => m.getBoundingClientRect().top >= top);
-  rlGo(first === -1 ? 0 : first);
-}
-function rlStep(d) { if (!RL.hits.length) { RL.el.querySelector("input").focus(); return; } rlGo((RL.cur + d + RL.hits.length) % RL.hits.length); }
-function rlGo(i) {
-  RL.hits[RL.cur]?.classList.remove("cur"); RL.cur = i;
-  const m = RL.hits[i], txt = RL.el.querySelector(".rl-txt");
-  m.classList.add("cur"); rlScrollTo(m, txt.clientHeight / 3);
-  RL.el.querySelector(".cnt").textContent = `${i + 1} / ${RL.hits.length}`;
-}
-function rlSave() {
-  if (!RL.el?.isConnected) return;
-  const q = RL.el.querySelector("input"), f = document.activeElement === q;
-  RL.keep = { top: RL.el.querySelector(".rl-txt").scrollTop, toc: RL.el.querySelector(".rl-toc").scrollTop, f, s0: f ? q.selectionStart : 0, s1: f ? q.selectionEnd : 0 };
-}
-function rlMount() {
-  const slot = $("#rl-slot"); if (!slot) return;
-  if (!RL.el) RL.el = rlBuild();
-  slot.replaceWith(RL.el);
-  const k = RL.keep; RL.keep = null;
-  if (k) {
-    RL.el.querySelector(".rl-txt").scrollTop = k.top; RL.el.querySelector(".rl-toc").scrollTop = k.toc;
-    if (k.f) { const q = RL.el.querySelector("input"); q.focus({ preventScroll: true }); try { q.setSelectionRange(k.s0, k.s1); } catch {} }
-  }
-  rlLoad();
-}
-
-// ===================== Würfel =====================
-const d10 = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return (a[0] % 10) + 1; };
-function evalPool(dice, { stressy, attrOnly, ruhe }) {
-  let succ = 0, ones = 0;
-  for (const d of dice) { if (d >= 7) succ += (d === 10 && stressy && !attrOnly) ? 2 : 1; if (d === 1 && stressy && !ruhe) ones++; }
-  const crit = stressy && !ruhe && ones > succ;
-  return { succ, ones, net: Math.max(0, succ - ones), crit };
-}
-function rollOptions(c) {
-  const o = [];
-  if (!c) return o;
-  for (const s of allSkills(c)) if (s.v) o.push([`s:${s.custom !== undefined ? "c" + s.custom : s.key}`, `${s.name} (${ATTR_NAME[s.attr]} ${c.attrs[s.attr]} + ${s.v} = ${c.attrs[s.attr] + s.v}W)`]);
-  for (const [a, n] of ATTRS) o.push([`a:${a}`, `Nur ${n} (${c.attrs[a]}W, ohne Fertigkeit)`]);
-  return o;
-}
-// Klick auf dem eigenen Bogen: Wert in den Würfelautomaten übernehmen
-const WEAPON_SKILL = [[/faust|tritt|martial/i, "waffenlos"], [/bogen|armbrust/i, "bogen"], [/granate|molotow|wurf/i, "wurfwaffen"], [/revolver|colt|magnum|pistole/i, "handfeuerwaffen"], [/gewehr|flinte|m16|m60|m72|law|bazooka/i, "langwaffen"]];
-function weaponSkill(name) { for (const [re, k] of WEAPON_SKILL) if (re.test(name || "")) return k; return "nahkampf"; }
-function focusRoller() {
-  const el = $("#roller"); if (!el) return;
-  el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
-  if (el.getBoundingClientRect().top < 60 || el.getBoundingClientRect().top > innerHeight - 120) el.scrollIntoView({ behavior: "smooth", block: "center" });
-  setTimeout(() => { const m = $("#roller input[data-mod]"); if (m) { m.focus(); m.select(); } }, 250);
-}
-function pickRoll(what) { const R = S.G.roll; R.what = what; R.mod = 0; delete R.weapon; renderRoller(); focusRoller(); }
-function pickWeapon(i) {
-  const R = S.G.roll, c = myChar(), w = c?.weapons?.[i]; if (!w) return;
-  const k = weaponSkill(w.name), s = allSkills(c).find(x => x.key === k);
-  R.what = s && s.v ? "s:" + k : "a:" + (SKILL_INFO[k]?.attr || "koerper");
-  R.mod = 0; R.weapon = i; R.wp = i; R.extra = 0; R.need = 1; R.dmgOpen = false;
-  renderRoller(); focusRoller();
-}
-function renderRoller() {
-  const el = $("#roller"); if (!el || !S.G) return;
-  const R = S.G.roll, c = myChar(), opts = rollOptions(c);
-  if (c && !opts.some(o => o[0] === R.what)) R.what = opts[0]?.[0] || "";
-  const st = c ? cur(c, "stress", c.stressMax) : 0;
-  if (R.sd > st) R.sd = st;
-  el.innerHTML = `<h3 style="margin-bottom:8px">Würfeln${c ? ` als ${esc(c.name)}` : ""}</h3>
-    ${c ? `<label class="f">Probe<select onchange="S.G.roll.what=this.value;delete S.G.roll.weapon;renderRoller()">${opt(opts, R.what)}</select></label>` : `<label class="f">Anzahl W10 (freier Wurf)<input type="number" min="1" max="40" value="${R.free}" oninput="S.G.roll.free=+this.value"></label>`}
-    <label class="f">Zustand<div class="seg">${STATES.map(([k, n]) => `<button class="${R.state === k ? "on" : ""} ${k === "stress" ? "st" : k === "krise" ? "kr" : ""}" onclick="S.G.roll.state='${k}';renderRoller()">${n}</button>`).join("")}</div></label>
-    <div class="row" style="gap:8px;align-items:flex-end">
-      <label class="f grow">Modifikator (W)<input type="number" data-mod min="-10" max="10" value="${R.mod}" oninput="S.G.roll.mod=+this.value" onkeydown="if(event.key==='Enter')doRoll()" title="z. B. Vorteil +1, Nachteil −1, hastig −1, gezielt +1, Point blank/Feuerstoß +1, ganzes Magazin +3"></label>
-      ${c ? `<label class="f grow">Stresswürfel (${R.state === "krise" ? "alle" : st + " übrig"})<input type="number" min="0" max="${st}" value="${R.state === "krise" ? c.stressMax : R.sd}" ${R.state === "krise" || R.state === "ruhe" ? "disabled" : ""} oninput="S.G.roll.sd=Math.min(${st},Math.max(0,+this.value))"></label>` : ""}</div>
-    <div class="row"><button class="btn pri grow" onclick="doRoll()">🎲 Würfeln</button>${c ? `<button class="btn" title="2W10 + Körper + Willen" onclick="doIni()">Initiative</button>` : `<button class="btn" onclick="doIni()">2W10</button>`}</div>
-    ${R.weapon !== undefined && c?.weapons?.[R.weapon] ? `<div class="row small" style="margin:8px 0 0;gap:6px">Angriff mit <b>${esc(c.weapons[R.weapon].name)}</b> · nötige Erfolge <input type="number" min="1" max="10" value="${R.need || 1}" style="width:58px;padding:3px 6px" title="1 normal, +2 wenn das Ziel ausweicht/pariert, +1 für Körperteiltreffer, 2 bei hastigem Angriff" oninput="S.G.roll.need=+this.value"><button class="x" title="Waffe abwählen" onclick="delete S.G.roll.weapon;renderRoller()">✕</button></div><p class="small mute" style="margin:2px 0 0">Zusatzerfolge landen nach dem Wurf automatisch beim Schaden.</p>` : ""}
-    <details style="margin-top:10px" ${R.dmgOpen ? "open" : ""} ontoggle="S.G.roll.dmgOpen=this.open"><summary class="small" style="cursor:pointer">Schaden würfeln</summary><div style="margin-top:8px">
-      ${c && (c.weapons || []).length ? `<label class="f">Waffe<select onchange="S.G.roll.wp=+this.value">${c.weapons.map((w, i) => `<option value="${i}" ${R.wp === i ? "selected" : ""}>${esc(w.name || "Waffe")} (${+w.dmg || 0}W)</option>`).join("")}<option value="-1" ${R.wp === -1 ? "selected" : ""}>Andere (nur Zusatzwürfel)</option></select></label>` : ""}
-      <div class="row" style="gap:8px"><label class="f grow">${c && (c.weapons || []).length ? "Zusätzliche Erfolge" : "Schadenswürfel"}<input type="number" min="0" max="30" value="${R.extra}" oninput="S.G.roll.extra=+this.value"></label><label class="f grow">Rüstung des Ziels<select onchange="S.G.roll.armor=+this.value">${[5, 6, 7, 8, 9, 10].map(v => `<option value="${v}" ${R.armor === v ? "selected" : ""}>${v}+</option>`).join("")}</select></label></div>
-      <button class="btn" style="width:100%" onclick="doDmg()">Schaden würfeln</button></div></details>
-    <p class="small mute" style="margin:8px 0 0">Erfolg ab 7. Unter Stress/Krise zählt eine 10 doppelt (nicht bei reinen Attributwürfen) und jede 1 zieht einen Erfolg ab.</p>`;
-}
-async function postRoll(r) {
-  const G = S.G, c = myChar();
-  r.by = UID; r.who = c?.name || MYNAME; r.color = c?.color || myMember()?.color || "#9fd24a"; r.ts = Date.now();
-  try { await DB.doc(`games/${G.id}/rolls/r${r.ts.toString(36)}${Math.random().toString(36).slice(2, 5)}`).set(r); } catch (e) { writeErr(e); return; }
-  if (G.rolls.length >= 60) G.rolls.slice(50).forEach(x => DB.doc(`games/${G.id}/rolls/${x.id}`).delete().catch(() => {}));
-}
-function spendStress(n, toZero) {
-  const m = myMember(), c = myChar(); if (!c || !m?.charId) return;
-  const st = cur(c, "stress", c.stressMax), v = toZero ? 0 : Math.max(0, st - n);
-  if (v !== st) charRes(m.charOwner, m.charId, "stress", v - st);
-}
-function doRoll(reroll) {
-  const G = S.G, R = G.roll, c = myChar();
-  let base = 0, label = "Freier Wurf", attrOnly = false;
-  if (reroll) { base = reroll.base; label = reroll.label; attrOnly = reroll.attrOnly; }
-  else if (c) {
-    const [t, k] = R.what.split(":");
-    if (t === "a") { base = +c.attrs[k] || 0; label = `${ATTR_NAME[k]} (nur Attribut)`; attrOnly = true; }
-    else { const s = allSkills(c).find(x => (x.custom !== undefined ? "c" + x.custom : x.key) === k); if (!s) return; base = (+c.attrs[s.attr] || 0) + s.v; label = s.name; }
-  } else base = Math.max(1, R.free || 1);
-  const state = reroll ? reroll.state : R.state;
-  const st = c ? cur(c, "stress", c.stressMax) : 0;
-  const sd = reroll ? 0 : (!c || state === "ruhe") ? 0 : state === "krise" ? c.stressMax : Math.min(R.sd, st);
-  const n = Math.max(0, base + (reroll ? reroll.mod : R.mod)) + sd;
-  if (!n) { toast("Keine Würfel im Pool."); return; }
-  const dice = Array.from({ length: n }, d10);
-  const stressy = !!reroll || state === "stress" || state === "krise" || sd > 0;
-  const e = evalPool(dice, { stressy, attrOnly, ruhe: state === "ruhe" });
-  if (R.weapon !== undefined && c?.weapons?.[R.weapon]) { label += ` (Angriff: ${c.weapons[R.weapon].name})`; R.extra = e.crit ? 0 : Math.max(0, e.net - (R.need || 1)); R.wp = R.weapon; R.dmgOpen = e.net >= (R.need || 1) && !e.crit; }
-  postRoll({ kind: "probe", label, state, dice, sd, base, mod: reroll ? reroll.mod : R.mod, attrOnly, stressy, ...e, reroll: !!reroll });
-  if (reroll) spendStress(1); else if (state === "krise") spendStress(0, true); else if (sd) spendStress(sd);
-  R.sd = 0; renderRoller();
-}
-function doReroll(id) {
-  const r = S.G.rolls.find(x => x.id === id), c = myChar(); if (!r || !c) return;
-  if (r.crit) { toast("Ein kritischer Misserfolg kann nicht wiederholt werden."); return; }
-  if (cur(c, "stress", c.stressMax) < 1) { toast("Keine Stresswürfel mehr übrig."); return; }
-  doRoll({ base: r.base + r.sd, label: r.label + " – Wiederholung", attrOnly: r.attrOnly, state: r.state === "krise" ? "krise" : "stress", mod: r.mod || 0 });
-}
-function doIni() {
-  const c = myChar(), dice = [d10(), d10()], b = c ? iniBase(c) : 0;
-  postRoll({ kind: "ini", label: "Initiative", dice, base: b, total: dice[0] + dice[1] + b });
-}
-function doDmg() {
-  const R = S.G.roll, c = myChar(), w = c?.weapons?.[R.wp];
-  const n = (w && R.wp >= 0 ? +w.dmg || 0 : 0) + (R.extra || 0);
-  if (!n) { toast("Keine Schadenswürfel."); return; }
-  const dice = Array.from({ length: n }, d10), hits = dice.filter(d => d >= R.armor).length;
-  postRoll({ kind: "dmg", label: `Schaden${w && R.wp >= 0 ? " – " + w.name : ""}`, dice, armor: R.armor, hits, extra: R.extra || 0 });
-}
-function diceHTML(r) {
-  return `<div class="dice">${r.dice.map((d, i) => {
-    let cl = "";
-    if (r.kind === "probe") { cl = d >= 7 ? (d === 10 && r.stressy && !r.attrOnly ? "ten" : "ok") : (d === 1 && r.stressy && r.state !== "ruhe" ? "one" : ""); if (i >= r.dice.length - (r.sd || 0)) cl += " sd"; }
-    else if (r.kind === "dmg") cl = d >= r.armor ? "ok" : "";
-    return `<span class="d ${cl}">${d}</span>`;
-  }).join("")}</div>`;
-}
-function renderLog() {
-  const el = $("#log"); if (!el || !S.G) return;
-  const last = S.G.rolls.find(r => r.by === UID);
-  el.innerHTML = S.G.rolls.length ? S.G.rolls.map(r => {
-    const t = new Date(r.ts).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
-    let res = "";
-    if (r.kind === "probe") res = r.crit ? `<span class="res bad">Kritischer Misserfolg!</span>` : `<span class="res">${r.net} Erfolg${r.net === 1 ? "" : "e"}</span><span class="small mute">${r.succ} Erfolg${r.succ === 1 ? "" : "e"}${r.ones ? ` − ${r.ones}× die 1` : ""}</span>`;
-    else if (r.kind === "ini") res = `<span class="res">${r.total}</span><span class="small mute">${r.dice.join(" + ")} + ${r.base}</span>`;
-    else if (r.kind === "dmg") res = `<span class="res">${r.hits} Schaden</span><span class="small mute">${r.dice.length}W gegen ${r.armor}+${r.extra ? `, davon ${r.extra} durch Zusatzerfolge` : ""}</span>`;
-    const meta = r.kind === "probe" ? ` · ${STATES.find(s => s[0] === r.state)?.[1] || ""}${r.sd ? ` · ${r.sd} Stresswürfel` : ""}${r.mod ? ` · Mod ${r.mod > 0 ? "+" : ""}${r.mod}` : ""}` : "";
-    return `<div class="lg ${r.crit ? "crit" : ""}" style="--c:${esc(r.color)}"><span class="who">${esc(r.who)}</span> <span class="lab">· ${esc(r.label)}${meta} · ${t}</span>${res}${diceHTML(r)}
-      ${last && r.id === last.id && r.kind === "probe" && !r.crit && myChar() ? `<button class="btn sm" style="margin-top:6px" onclick="doReroll('${r.id}')">Wiederholen (1 Stresswürfel)</button>` : ""}</div>`;
-  }).join("") : `<div class="empty small">Noch keine Würfe.</div>`;
-}
-async function clearLog() {
-  if (!await uiConfirm("Würfelprotokoll für alle leeren?", "Leeren")) return;
-  for (const r of S.G.rolls) DB.doc(`games/${S.G.id}/rolls/${r.id}`).delete().catch(() => {});
-}
-
-// ===================== Kampf & Initiative =====================
-// Zustand in games/<id>/combat/state: {active, round, entries:{eid:{kind, name, color, owner, charOwner, charId, base, ini, passed, wait, surprised, roll, seq}}}
-const cbPath = () => `games/${S.G.id}/combat/state`;
-const cbEntries = () => Object.entries(S.G.combat?.entries || {}).filter(([, e]) => e).map(([id, e]) => ({ id, ...e }));
-function cbSorted(list) { // höchster Wert zuerst; bei Gleichstand Gegner vor Spielenden, dann Reihenfolge des Beitritts
-  return list.slice().sort((a, b) => (b.ini ?? -99) - (a.ini ?? -99) || (a.kind === "npc" ? 0 : 1) - (b.kind === "npc" ? 0 : 1) || (a.seq || 0) - (b.seq || 0));
-}
-function cbOrder() { // aktive Reihenfolge inkl. Abwarten
-  const act = cbSorted(cbEntries().filter(e => !e.passed && (e.ini ?? 0) > 0));
-  const ids = new Set(act.map(e => e.id));
-  const waits = act.filter(e => e.wait && ids.has(e.wait) && e.wait !== e.id);
-  let out = act.filter(e => !waits.includes(e));
-  for (let guard = 0; waits.length && guard < 50; guard++) {
-    for (let i = 0; i < waits.length; i++) { const w = waits[i], at = out.findIndex(x => x.id === w.wait); if (at >= 0) { out.splice(at + 1, 0, w); waits.splice(i, 1); i--; } }
-  }
-  return out.concat(waits);
-}
-function cbCanAct(e) { return isGM() || (e.kind === "pc" && e.owner === UID); }
-function cbCharFor(e) { return e.kind === "pc" ? S.G.chars[`${e.charOwner}/${e.charId}`] : null; }
-function cbRollEntry(e, first) { // neuer Initiativewert: Übertrag + 2W10 + Basis
-  const c = cbCharFor(e), base = c ? iniBase(c) : (+e.base || 0);
-  const carry = first ? 0 : (e.ini ?? 0);
-  const d = (first && e.surprised) ? [] : [d10(), d10()];
-  const ini = carry + base + d.reduce((t, x) => t + x, 0);
-  return { base, ini, passed: ini <= 0, wait: null, roll: { d, carry, base } };
-}
-async function cbWrite(patch) { try { await DB.doc(cbPath()).update(patch); } catch (e) { writeErr(e); } }
-async function cbPrepare() { try { await DB.doc(cbPath()).set({ active: true, round: 0, entries: {}, by: UID, ts: Date.now() }); } catch (e) { writeErr(e); } }
-async function cbEnd() { if (await uiConfirm("Kampf für alle beenden?", "Beenden")) DB.doc(cbPath()).delete().catch(writeErr); }
-function cbNewRoundPatch(first) {
-  const entries = {};
-  for (const e of cbEntries()) entries[e.id] = cbRollEntry(e, first);
-  return { round: (S.G.combat.round || 0) + 1, entries };
-}
-async function cbStartRound(force) {
-  if (force && !await uiConfirm("Für alle eine neue Runde auswürfeln? Restpunkte werden übernommen.", "Neue Runde")) return;
-  cbWrite(cbNewRoundPatch(!S.G.combat.round));
-}
-async function cbJoin() {
-  const m = myMember(), c = myChar(); if (!c || !m?.charId) return;
-  const e = { kind: "pc", name: c.name || MYNAME, color: c.color, owner: UID, charOwner: m.charOwner, charId: m.charId, base: iniBase(c), ini: null, passed: false, wait: null, surprised: false, seq: Date.now() };
-  if (S.G.combat.round) Object.assign(e, cbRollEntry(e, true));
-  cbWrite({ entries: { ["p_" + UID]: e } });
-}
-function cbLeave(id) { cbWrite({ entries: { [id]: null } }); }
-async function cbAddEnemies() {
-  const f = S.G.cf, n = Math.max(1, Math.min(30, +f.count || 1)), base = +f.base || 0, name = (f.name || "Gegner").trim().slice(0, 40);
-  const entries = {}, now = Date.now();
-  const mk = (nm, i) => { const e = { kind: "npc", name: nm, color: "#d2463a", base, ini: null, passed: false, wait: null, surprised: false, seq: now + i, count: f.group ? n : 1 }; if (S.G.combat.round) Object.assign(e, cbRollEntry(e, true)); return e; };
-  if (f.group || n === 1) entries["n_" + rid()] = mk(f.group && n > 1 ? `${name} (×${n})` : name, 0);
-  else for (let i = 0; i < n; i++) entries["n_" + rid() + i] = mk(`${name} ${i + 1}`, i);
-  cbWrite({ entries });
-}
-function cbAct(id, v) { // v: Zahl 0–10 oder "x"
-  const order = cbOrder(), e = order[0];
-  if (!e || e.id !== id || !cbCanAct(e)) return;
-  const patch = { entries: {} };
-  for (const o of cbEntries()) if (o.wait === id) patch.entries[o.id] = { wait: null };
-  if (v === "x") patch.entries[id] = { passed: true, wait: null };
-  else if (v === 0) {
-    const next = order[1]; if (!next) { toast("Niemand sonst kann noch handeln. Gib Punkte an oder passe."); return; }
-    patch.entries[id] = { wait: next.id };
-  } else { if (v > (e.ini || 0)) { toast("Nicht genug Initiative für diese Aktion."); return; } const ini = (e.ini || 0) - v; patch.entries[id] = { ini, passed: ini <= 0, wait: null }; }
-  cbCommit(patch);
-}
-function cbCommit(patch) { // Haben danach alle gepasst, beginnt sofort die neue Runde
-  const after = cbEntries().map(o => ({ ...o, ...(patch.entries[o.id] || {}) }));
-  if (after.length && !after.some(o => !o.passed && (o.ini ?? 0) > 0)) {
-    const saved = S.G.combat.entries; S.G.combat.entries = Object.fromEntries(after.map(o => [o.id, o]));
-    const np = cbNewRoundPatch(false); S.G.combat.entries = saved;
-    cbWrite(np); toast(`Alle haben gepasst – Runde ${np.round} beginnt.`); return;
-  }
-  cbWrite(patch);
-}
-function cbDefend(id) {
-  const e = S.G.combat.entries[id]; if (!e || !cbCanAct({ ...e, id })) return;
-  const ini = (e.ini || 0) - 2, patch = { entries: { [id]: { ini, passed: !!e.passed || ini <= 0 } } };
-  if (ini <= 0) for (const o of cbEntries()) if (o.wait === id) patch.entries[o.id] = { wait: null };
-  cbCommit(patch);
-}
-async function cbSetIni(id) {
-  const e = S.G.combat.entries[id]; const v = await uiPrompt(`Initiative von ${e.name} setzen`, String(e.ini ?? 0)); if (v === null || v === "" || isNaN(+v)) return;
-  cbWrite({ entries: { [id]: { ini: Math.round(+v), passed: +v <= 0 ? true : false, wait: null } } });
-}
-function cbToggle(id, k) { const e = S.G.combat.entries[id]; cbWrite({ entries: { [id]: { [k]: !e[k] } } }); }
-function combatHTML() {
-  const G = S.G, cb = G.combat, gm = isGM();
-  if (!cb?.active) return `<div class="cb card"><h2>Kein Kampf aktiv</h2><p class="mute">${gm ? "Bereite einen Kampf vor. Danach können sich die Charaktere hinzufügen und du trägst die Gegner ein." : "Sobald die Spielleitung einen Kampf vorbereitet, kannst du deinen Charakter hier hinzufügen."}</p>${gm ? `<button class="btn pri" onclick="cbPrepare()">⚔ Kampf vorbereiten</button>` : ""}</div>`;
-  const all = cbEntries(), order = cb.round ? cbOrder() : [], cur = order[0];
-  const inOrder = new Set(order.map(e => e.id)), passed = cbSorted(all.filter(e => !inOrder.has(e.id) && cb.round));
-  const waiting = cbSorted(all.filter(() => !cb.round));
-  const mine = all.find(e => e.id === "p_" + UID), c = myChar();
-  const f = G.cf;
-  const row = (e, i, state) => {
-    const r = e.roll, detail = r ? (r.d.length ? `${r.d.join("+")} + ${r.base}${r.carry ? ` ${r.carry > 0 ? "+" : "−"} ${Math.abs(r.carry)} Übertrag` : ""}` : `überrascht: nur Grundwert ${r.base}${r.carry ? `, Übertrag ${r.carry}` : ""}`) : `Basis ${e.base}`;
-    const ch = cbCharFor(e), hp = ch ? cur2(ch) : "";
-    return `<div class="cbr ${state}" style="--c:${esc(e.color || "#888")}"><span class="pos">${state === "now" ? "▶" : i}</span><i class="dot"></i>
-      <div class="grow"><b>${esc(e.name)}</b>${e.kind === "npc" ? ` <span class="tag n" style="padding:0 7px">Gegner</span>` : ""}${e.surprised && !cb.round ? ` <span class="tag" style="padding:0 7px">überrascht</span>` : ""}
-        <div class="small mute">${esc(detail)}${state === "wait" ? " · wartet ab" : ""}${state === "done" ? " · gepasst" : ""}${hp}</div></div>
-      <span class="ini">${e.ini ?? "–"}</span>
-      <span class="row" style="gap:4px;flex-wrap:nowrap">${cb.round && cbCanAct(e) ? `<button class="btn sm" title="Verteidigen / Ausweichen: −2 Initiative (auch nach dem Passen, kann ins Minus gehen)" onclick="cbDefend('${e.id}')">🛡 −2</button>` : ""}
-        ${gm && !cb.round ? `<button class="btn sm" title="Überrascht: würfelt in Runde 1 nicht" onclick="cbToggle('${e.id}','surprised')">${e.surprised ? "✓ " : ""}überrascht</button>` : ""}
-        ${gm && cb.round ? `<button class="btn sm" title="Wert ändern" onclick="cbSetIni('${e.id}')">✎</button>` : ""}
-        ${gm || e.owner === UID ? `<button class="x" title="Aus dem Kampf nehmen" onclick="cbLeave('${e.id}')">✕</button>` : ""}</span></div>`;
-  };
-  const turn = cur ? `<div class="cbturn ${cbCanAct(cur) ? "me" : ""}"><div><span class="small mute">Am Zug</span><h2>${esc(cur.name)} <span class="mute" style="font-size:16px">mit ${cur.ini}</span></h2></div>
-      ${cbCanAct(cur) ? `<div><div class="small mute" style="margin-bottom:4px">Initiativekosten der Aktion (0 = abwarten, X = passen)</div><div class="cbkeys">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(v => `<button class="btn ${v === 5 ? "pri" : ""}" ${v > cur.ini ? "disabled" : ""} onclick="cbAct('${cur.id}',${v})" title="${v === 0 ? "Abwarten: rutscht eine Position nach unten" : v > cur.ini ? "Nicht genug Initiative übrig" : `${v} Initiative abziehen`}">${v}</button>`).join("")}<button class="btn danger" onclick="cbAct('${cur.id}','x')" title="Für diese Runde passen">X</button></div>
-        <div class="small mute" style="margin-top:6px">Richtwerte: normal 5 · hastig 3 · gezielt 7 · nachladen 1 · Bewegung 1 je 10 m</div></div>` : `<p class="small mute">Wartet auf ${cur.kind === "npc" ? "die Spielleitung" : esc(cur.name)}.</p>`}</div>` : "";
-  return `<div class="cb">
-    <div class="card"><div class="row"><h2 class="grow">⚔ ${cb.round ? `Runde ${cb.round}` : "Kampf in Vorbereitung"}</h2>
-      ${c && myMember()?.charId && !mine ? `<button class="btn pri" onclick="cbJoin()">${esc(c.name)} hinzufügen</button>` : ""}
-      ${gm && !cb.round ? `<button class="btn pri" ${all.length ? "" : "disabled"} onclick="cbStartRound()">Kampf starten</button>` : ""}
-      ${gm && cb.round ? `<button class="btn" onclick="cbStartRound(true)">Neue Runde erzwingen</button>` : ""}
-      ${gm ? `<button class="btn danger" onclick="cbEnd()">Kampf beenden</button>` : ""}</div>
-      ${!cb.round ? `<p class="small mute" style="margin:6px 0 0">Mit „Kampf starten“ würfeln alle Beteiligten 2W10 + Initiative. Überraschte starten nur mit ihrem Grundwert.</p>` : ""}</div>
-    ${gm ? `<div class="card"><h3 style="margin-bottom:8px">Gegner hinzufügen</h3><div class="cbform">
-      <label class="f"><span>Name</span><input value="${esc(f.name)}" oninput="S.G.cf.name=this.value"></label>
-      <label class="f"><span>Anzahl</span><input type="number" min="1" max="30" value="${f.count}" oninput="S.G.cf.count=+this.value"></label>
-      <label class="f"><span title="Basiswert der Initiative (bei Charakteren Körper + Willen)">Basis-Ini</span><input type="number" min="0" max="30" value="${f.base}" oninput="S.G.cf.base=+this.value"></label>
-      <label class="small" style="align-self:end;padding-bottom:9px"><input type="checkbox" ${f.group ? "checked" : ""} onchange="S.G.cf.group=this.checked"> gemeinsame Initiative (Gruppe)</label>
-      <button class="btn" style="align-self:end" onclick="cbAddEnemies()">+ Hinzufügen</button></div></div>` : ""}
-    ${turn}
-    <div class="card"><div class="cbl">${cb.round ? order.map((e, i) => row(e, i + 1, i === 0 ? "now" : e.wait ? "wait" : "")).join("") + (passed.length ? `<div class="small mute" style="margin:8px 0 2px">Gepasst</div>` + passed.map(e => row(e, "·", "done")).join("") : "")
-      : (waiting.length ? waiting.map((e, i) => row(e, i + 1, "")).join("") : `<div class="empty">Noch niemand im Kampf.</div>`)}</div></div>
-  </div>`;
-}
-function cur2(c) { const H = hpMax(c); return ` · LP ${cur(c, "hp", H)}/${H}`; }
-
-// ===================== Whiteboard =====================
-const WB_W = 1600, WB_H = 1000;
-const WB_COLORS = ["#9fd24a", "#f2f4ea", "#d2463a", "#e8a54b", "#d9c25f", "#5cc0b2", "#5b9be0", "#a77de0", "#8a6a4a", "#111111"];
-const WB_TOOLS = [["select", "↖", "Auswählen & verschieben"], ["pen", "✎", "Freihand"], ["line", "╱", "Linie"], ["arrow", "➚", "Pfeil"], ["rect", "▭", "Rechteck"], ["ellipse", "◯", "Ellipse"], ["text", "T", "Text"], ["stamp", "🧟", "Marker setzen"], ["erase", "⌫", "Radierer (Objekt antippen)"]];
-const STAMPS = ["🧟", "💀", "🩸", "⚠️", "🚗", "🏠", "🔥", "📦", "🔫", "🚪", "⛽", "❓"];
-let WD = null;
-function wbShell() {
-  const G = S.G;
-  return `<div class="wb-wrap"><div class="wb-tools" id="wb-tools"></div>
-    <div class="wb-scroll"><svg id="wb" viewBox="0 0 ${WB_W} ${WB_H}" style="width:${G.zoom * 100}%">
-      <defs><pattern id="wbgrid" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" fill="none" stroke="rgba(159,210,74,.08)" stroke-width="1.5"/></pattern></defs>
-      <rect width="${WB_W}" height="${WB_H}" class="wb-bg"/><rect width="${WB_W}" height="${WB_H}" fill="url(#wbgrid)"/>
-      <g id="wb-objs"></g><g id="wb-sel"></g><g id="wb-toks"></g><g id="wb-draft"></g></svg></div></div>`;
-}
-function wbToolbar() {
-  const el = $("#wb-tools"); if (!el) return;
-  const G = S.G, s = G.sel && G.board[G.sel];
-  el.innerHTML = `${WB_TOOLS.map(([id, ic, t]) => `<button class="wbt ${G.tool === id ? "on" : ""}" title="${t}" onclick="wbTool('${id}')">${id === "stamp" ? G.stamp : ic}</button>`).join("")}
-    ${G.tool === "stamp" ? `<select class="wbw" title="Marker" onchange="S.G.stamp=this.value;wbToolbar()">${STAMPS.map(x => `<option ${x === G.stamp ? "selected" : ""}>${x}</option>`).join("")}</select>` : ""}
-    <span class="wb-sep"></span>
-    ${WB_COLORS.map(c => `<button class="wbc ${G.color === c ? "on" : ""}" style="--c:${c}" title="Farbe" onclick="wbColor('${c}')"></button>`).join("")}
-    <label class="wbc custom" title="Eigene Farbe"><input type="color" value="${G.color}" onchange="wbColor(this.value)"></label>
-    <span class="wb-sep"></span>
-    <select class="wbw" title="Strichstärke / Größe" onchange="S.G.width=Number(this.value);wbRestyle()">${[2, 4, 7, 12].map(w => `<option value="${w}" ${G.width === w ? "selected" : ""}>${w}px</option>`).join("")}</select>
-    <button class="wbt ${G.fill ? "on" : ""}" title="Formen füllen" onclick="S.G.fill=!S.G.fill;wbRestyle();wbToolbar()">◼</button>
-    <span class="wb-sep"></span>
-    <button class="wbt" ${s ? "" : "disabled"} title="Auswahl löschen (Entf)" onclick="wbDelete(S.G.sel)">🗑</button>
-    <button class="wbt" title="Verkleinern" onclick="wbZoom(-1)">−</button><button class="wbt" title="Vergrößern" onclick="wbZoom(1)">+</button>
-    ${isGM() ? `<button class="wbt" title="Alle Zeichnungen löschen" onclick="wbClear()">Fläche leeren</button>` : ""}`;
-}
-function wbTool(t) { const G = S.G; G.tool = t; if (t !== "select") G.sel = null; wbRender(); }
-function wbColor(c) { S.G.color = c; wbRestyle(); wbToolbar(); }
-function wbRestyle() {
-  const G = S.G; if (!G.sel || !G.board[G.sel]) return;
-  const o = G.board[G.sel], patch = { c: G.color, w: G.width };
-  if (["rect", "ellipse"].includes(o.t)) patch.f = G.fill;
-  wbUpdate(G.sel, patch);
-}
-function wbZoom(d) { const G = S.G; G.zoom = Math.max(.6, Math.min(2.5, +(G.zoom + d * .2).toFixed(1))); const svg = $("#wb"); if (svg) svg.style.width = G.zoom * 100 + "%"; }
-function wbShape(o, id) {
-  const c = o.c || "#9fd24a", w = o.w || 4, fill = o.f ? c : "none", fo = o.f ? .35 : 1;
-  const tr = `transform="translate(${+o.ox || 0} ${+o.oy || 0})"`;
-  let vis = "", hit = "";
-  if (o.t === "path" && o.p?.length) {
-    const d = "M" + o.p.map(q => (+q[0]) + " " + (+q[1])).join(" L");
-    vis = `<path d="${d}" fill="none" stroke="${esc(c)}" stroke-width="${+w}" stroke-linecap="round" stroke-linejoin="round"/>`;
-    hit = `<path d="${d}" class="hit" stroke-width="${+w + 16}"/>`;
-  } else if (o.t === "line" || o.t === "arrow") {
-    vis = `<line x1="${+o.x1}" y1="${+o.y1}" x2="${+o.x2}" y2="${+o.y2}" stroke="${esc(c)}" stroke-width="${+w}" stroke-linecap="round"/>`;
-    if (o.t === "arrow") {
-      const a = Math.atan2(o.y2 - o.y1, o.x2 - o.x1), L = 14 + w * 2.2;
-      const p1 = [o.x2 - L * Math.cos(a - .45), o.y2 - L * Math.sin(a - .45)], p2 = [o.x2 - L * Math.cos(a + .45), o.y2 - L * Math.sin(a + .45)];
-      vis += `<polygon points="${+o.x2},${+o.y2} ${p1.join(",")} ${p2.join(",")}" fill="${esc(c)}"/>`;
-    }
-    hit = `<line x1="${+o.x1}" y1="${+o.y1}" x2="${+o.x2}" y2="${+o.y2}" class="hit" stroke-width="${+w + 16}"/>`;
-  } else if (o.t === "rect" || o.t === "ellipse") {
-    const x = Math.min(o.x1, o.x2), y = Math.min(o.y1, o.y2), W = Math.abs(o.x2 - o.x1), H = Math.abs(o.y2 - o.y1);
-    const sh = o.t === "rect" ? (cls, sw) => `<rect x="${x}" y="${y}" width="${W}" height="${H}" rx="4" ${cls} stroke-width="${sw}"/>` : (cls, sw) => `<ellipse cx="${x + W / 2}" cy="${y + H / 2}" rx="${W / 2}" ry="${H / 2}" ${cls} stroke-width="${sw}"/>`;
-    vis = sh(`fill="${esc(fill)}" fill-opacity="${fo}" stroke="${esc(c)}"`, +w);
-    hit = sh(`class="hit ${o.f ? "filled" : ""}"`, +w + 14);
-  } else if (o.t === "text") {
-    vis = `<text x="${+o.x}" y="${+o.y}" fill="${esc(c)}" font-size="${+o.s || 32}" class="wb-text">${esc(o.text || "")}</text>`;
-  } else if (o.t === "stamp") {
-    vis = `<text x="${+o.x}" y="${+o.y}" font-size="${+o.s || 48}" text-anchor="middle" dominant-baseline="central" class="wb-text">${esc(o.text || "")}</text>`;
-  }
-  return `<g class="wbo" data-id="${esc(id)}" ${tr}>${vis}${hit}</g>`;
-}
-function wbRender() {
-  const svg = $("#wb"); if (!svg || !S.G) return;
-  const G = S.G; svg.dataset.tool = G.tool;
-  const ov = WD?.mode === "move" ? WD : null;
-  const objs = Object.entries(G.board).sort((a, b) => (a[1].ts || 0) - (b[1].ts || 0));
-  $("#wb-objs").innerHTML = objs.map(([id, o]) => wbShape(ov && ov.id === id ? { ...o, ox: ov.ox, oy: ov.oy } : o, id)).join("");
-  const selG = $("#wb-sel"); selG.innerHTML = "";
-  if (G.sel && G.board[G.sel]) {
-    const g = svg.querySelector(`.wbo[data-id="${G.sel}"]`);
-    if (g) { try { const b = g.getBBox(), o = G.board[G.sel], ox = (ov && ov.id === G.sel ? ov.ox : o.ox) || 0, oy = (ov && ov.id === G.sel ? ov.oy : o.oy) || 0;
-      const x0 = b.x + ox - 8, y0 = b.y + oy - 8, x1 = b.x + b.width + ox + 8, y1 = b.y + b.height + oy + 8, H = 16 / Math.max(.6, G.zoom);
-      selG.innerHTML = `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" class="wb-selbox"/>` + [["nw", x0, y0], ["ne", x1, y0], ["sw", x0, y1], ["se", x1, y1]].map(([h, x, y]) => `<rect class="wb-h" data-h="${h}" x="${x - H / 2}" y="${y - H / 2}" width="${H}" height="${H}" rx="3"><title>Ziehen, um die Größe zu ändern</title></rect>`).join(""); } catch (e) {} }
-  }
-  const tsel = G.sel?.startsWith?.("tok:") ? G.sel.slice(4) : null;
-  if (tsel) {
-    const tk = (WD && WD.uid === tsel) ? WD : G.tokens[tsel];
-    if (tk && Number.isFinite(+tk.x)) { const k = +tk.s || 1, R = 52 * k, H = 16 / Math.max(.6, G.zoom), x0 = tk.x - R, y0 = tk.y - R, x1 = +tk.x + R, y1 = +tk.y + R;
-      selG.innerHTML = `<rect x="${x0}" y="${y0}" width="${2 * R}" height="${2 * R}" class="wb-selbox"/>` + [["nw", x0, y0], ["ne", x1, y0], ["sw", x0, y1], ["se", x1, y1]].map(([h, x, y]) => `<rect class="wb-h" data-h="${h}" data-tokh="${esc(tsel)}" x="${x - H / 2}" y="${y - H / 2}" width="${H}" height="${H}" rx="3"><title>Ziehen, um die Figur zu vergrößern/verkleinern</title></rect>`).join(""); }
-  }
-  const players = Object.entries(G.members).filter(([, m]) => m.charId && G.chars[`${m.charOwner}/${m.charId}`]);
-  $("#wb-toks").innerHTML = players.map(([u, m], i) => {
-    const c = G.chars[`${m.charOwner}/${m.charId}`];
-    const t = ((WD?.mode === "tok" || WD?.mode === "tokresize") && WD.uid === u) ? WD : (G.tokens[u] || { x: 120 + i * 120, y: WB_H - 100 }), k = Math.max(.3, Math.min(4, +t.s || 1));
-    const can = u === UID || isGM(), H = hpMax(c), hp = cur(c, "hp", H), frac = Math.max(0, Math.min(1, hp / H));
-    return `<g class="tok ${can ? "can" : ""}" data-tok="${u}" transform="translate(${+t.x} ${+t.y}) scale(${k})">
-      <circle r="44" fill="rgba(0,0,0,.5)"/><circle r="38" fill="${esc(c.color || "#9fd24a")}"/>
-      <text class="tok-ini" text-anchor="middle" dominant-baseline="central">${esc(initials(c.name))}</text>
-      <circle r="44" fill="none" stroke="#3a1714" stroke-width="5"/>
-      ${frac > 0 ? `<circle r="44" fill="none" stroke="#d2463a" stroke-width="5" stroke-dasharray="${(frac * 276.5).toFixed(1)} 400" transform="rotate(-90)"/>` : ""}
-      <text y="64" text-anchor="middle" class="tok-name">${esc(c.name || "?")}</text></g>`;
-  }).join("");
-  wbToolbar();
-}
-function wbPt(e) {
-  const svg = $("#wb"), pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
-  const q = pt.matrixTransform(svg.getScreenCTM().inverse());
-  return [Math.round(Math.max(0, Math.min(WB_W, q.x)) * 10) / 10, Math.round(Math.max(0, Math.min(WB_H, q.y)) * 10) / 10];
-}
-document.addEventListener("pointerdown", async e => {
-  const svg = e.target.closest?.("#wb"); if (!svg || e.button > 0 || !S.G) return;
-  const G = S.G, p = wbPt(e);
-  if (!myMember()) { toast("Tritt der Runde bei, um mitzuzeichnen."); return; }
-  const th = e.target.closest(".wb-h[data-tokh]");
-  if (th && G.tool === "select") {
-    const u = th.dataset.tokh, t = G.tokens[u]; if (!t || (u !== UID && !isGM())) return;
-    const s0 = +t.s || 1, d0 = Math.max(10, Math.hypot(p[0] - t.x, p[1] - t.y));
-    WD = { mode: "tokresize", uid: u, x: +t.x, y: +t.y, s0, s: s0, d0 };
-    svg.setPointerCapture(e.pointerId); e.preventDefault(); return;
-  }
-  const tok = e.target.closest(".tok");
-  if (tok && G.tool === "select") {
-    const u = tok.dataset.tok;
-    if (u !== UID && !isGM()) { toast("Diese Figur dürfen nur ihr Besitzer und die Spielleitung bewegen."); return; }
-    if (!G.tokens[u]) G.tokens[u] = parseTr(tok);
-    const t = G.tokens[u];
-    G.sel = "tok:" + u;
-    WD = { mode: "tok", uid: u, sx: p[0], sy: p[1], x0: +t.x, y0: +t.y, x: +t.x, y: +t.y, s: +t.s || 1 };
-    wbRender(); svg.setPointerCapture(e.pointerId); e.preventDefault(); return;
-  }
-  const hdl = e.target.closest(".wb-h");
-  if (hdl && G.tool === "select" && G.sel && G.board[G.sel]) {
-    const g = svg.querySelector(`.wbo[data-id="${G.sel}"]`); if (!g) return;
-    const b = g.getBBox(), o = G.board[G.sel], h = hdl.dataset.h;
-    const ax = h.includes("w") ? b.x + b.width : b.x, ay = h.includes("n") ? b.y + b.height : b.y; // gegenüberliegende Ecke bleibt fest
-    const hx = h.includes("w") ? b.x : b.x + b.width, hy = h.includes("n") ? b.y : b.y + b.height;
-    WD = { mode: "resize", id: G.sel, ax, ay, hx, hy, ox: +o.ox || 0, oy: +o.oy || 0, gx: p[0] - (+o.ox || 0) - hx, gy: p[1] - (+o.oy || 0) - hy, sx: 1, sy: 1, uniform: ["text", "stamp"].includes(o.t) || e.shiftKey };
-    svg.setPointerCapture(e.pointerId); e.preventDefault(); return;
-  }
-  const obj = e.target.closest(".wbo");
-  if (G.tool === "erase") { if (obj) wbDelete(obj.dataset.id); return; }
-  if (G.tool === "select") {
-    if (obj) {
-      const id = obj.dataset.id, o = G.board[id];
-      G.sel = id; G.color = o.c || G.color; G.width = o.w || G.width; if ("f" in o) G.fill = !!o.f;
-      WD = { mode: "move", id, sx: p[0], sy: p[1], ox0: o.ox || 0, oy0: o.oy || 0, ox: o.ox || 0, oy: o.oy || 0 };
-      svg.setPointerCapture(e.pointerId); e.preventDefault();
-    } else G.sel = null;
-    wbRender(); return;
-  }
-  if (G.tool === "stamp") { wbAdd({ t: "stamp", x: p[0], y: p[1], text: G.stamp, s: 30 + G.width * 5 }); return; }
-  if (G.tool === "text") {
-    const text = await uiPrompt("Text auf dem Whiteboard"); if (!text) return;
-    wbAdd({ t: "text", x: p[0], y: p[1], text: text.slice(0, 200), s: 18 + G.width * 4, c: G.color });
-    return;
-  }
-  WD = { mode: "draw", t: G.tool, p: [p], x1: p[0], y1: p[1], x2: p[0], y2: p[1] };
-  svg.setPointerCapture(e.pointerId); e.preventDefault();
-});
-document.addEventListener("pointermove", e => {
-  if (!WD) return;
-  const svg = $("#wb"); if (!svg) { WD = null; return; }
-  const p = wbPt(e), G = S.G;
-  if (WD.mode === "tok") {
-    WD.x = WD.x0 + p[0] - WD.sx; WD.y = WD.y0 + p[1] - WD.sy;
-    svg.querySelector(`.tok[data-tok="${WD.uid}"]`)?.setAttribute("transform", `translate(${WD.x} ${WD.y}) scale(${WD.s})`);
-    $("#wb-sel").innerHTML = ""; return;
-  }
-  if (WD.mode === "tokresize") {
-    WD.s = Math.round(Math.max(.3, Math.min(4, WD.s0 * Math.hypot(p[0] - WD.x, p[1] - WD.y) / WD.d0)) * 100) / 100;
-    svg.querySelector(`.tok[data-tok="${WD.uid}"]`)?.setAttribute("transform", `translate(${WD.x} ${WD.y}) scale(${WD.s})`);
-    $("#wb-sel").innerHTML = ""; return;
-  }
-  if (WD.mode === "resize") {
-    const lx = p[0] - WD.ox - WD.gx, ly = p[1] - WD.oy - WD.gy, dx = WD.hx - WD.ax, dy = WD.hy - WD.ay;
-    let sx = Math.abs(dx) > 1 ? (lx - WD.ax) / dx : 1, sy = Math.abs(dy) > 1 ? (ly - WD.ay) / dy : 1;
-    sx = Math.max(.05, Math.min(20, sx)); sy = Math.max(.05, Math.min(20, sy));
-    if (WD.uniform || e.shiftKey) { const k = Math.abs(dx) < 2 ? sy : Math.abs(dy) < 2 ? sx : Math.max(sx, sy); sx = sy = k; }
-    WD.sx = sx; WD.sy = sy;
-    svg.querySelector(`.wbo[data-id="${WD.id}"]`)?.setAttribute("transform", `translate(${WD.ox} ${WD.oy}) translate(${WD.ax} ${WD.ay}) scale(${sx} ${sy}) translate(${-WD.ax} ${-WD.ay})`);
-    $("#wb-sel").innerHTML = ""; return;
-  }
-  if (WD.mode === "move") {
-    WD.ox = WD.ox0 + p[0] - WD.sx; WD.oy = WD.oy0 + p[1] - WD.sy;
-    svg.querySelector(`.wbo[data-id="${WD.id}"]`)?.setAttribute("transform", `translate(${WD.ox} ${WD.oy})`);
-    $("#wb-sel").innerHTML = ""; return;
-  }
-  if (WD.mode === "draw") {
-    if (WD.t === "pen") { const l = WD.p[WD.p.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1]) > 2.5 && WD.p.length < 2500) WD.p.push(p); }
-    WD.x2 = p[0]; WD.y2 = p[1];
-    const o = WD.t === "pen" ? { t: "path", p: WD.p } : { t: WD.t, x1: WD.x1, y1: WD.y1, x2: WD.x2, y2: WD.y2 };
-    $("#wb-draft").innerHTML = wbShape({ ...o, c: G.color, w: G.width, f: G.fill }, "draft");
-  }
-});
-document.addEventListener("pointerup", () => {
-  if (!WD) return;
-  const d = WD, G = S.G; WD = null; if (!G) return;
-  if (d.mode === "tok" || d.mode === "tokresize") {
-    const s = d.s || 1, m = Math.min(45 * s, WB_W / 2), x = Math.round(Math.max(m, Math.min(WB_W - m, d.x))), y = Math.round(Math.max(m, Math.min(WB_H - Math.min(70 * s, WB_H / 2), d.y)));
-    const old = G.tokens[d.uid] || {};
-    if (d.mode === "tok" && Math.abs(d.x - d.x0) < 1 && Math.abs(d.y - d.y0) < 1 && old.x != null) { wbRender(); return; }
-    if (d.mode === "tokresize" && s === d.s0) { wbRender(); return; }
-    G.tokens[d.uid] = { ...old, x, y, s }; wbRender();
-    DB.doc(`games/${G.id}/tokens/${d.uid}`).set({ x, y, s, by: UID, ts: Date.now() }).catch(writeErr);
-    return;
-  }
-  if (d.mode === "resize") {
-    if (d.sx !== 1 || d.sy !== 1) wbUpdate(d.id, wbScaled(G.board[d.id], d.ax, d.ay, d.sx, d.sy)); else wbRender();
-    return;
-  }
-  if (d.mode === "move") {
-    if (d.ox !== d.ox0 || d.oy !== d.oy0) wbUpdate(d.id, { ox: Math.round(d.ox), oy: Math.round(d.oy) });
-    wbRender(); return;
-  }
-  if (d.mode === "draw") {
-    $("#wb-draft").innerHTML = "";
-    if (d.t === "pen") { if (d.p.length < 2) d.p.push([d.p[0][0] + .5, d.p[0][1] + .5]); wbAdd({ t: "path", p: d.p, c: G.color, w: G.width }); }
-    else if (Math.hypot(d.x2 - d.x1, d.y2 - d.y1) > 4) wbAdd({ t: d.t, x1: d.x1, y1: d.y1, x2: d.x2, y2: d.y2, c: G.color, w: G.width, f: ["rect", "ellipse"].includes(d.t) ? G.fill : undefined });
-  }
-});
-document.addEventListener("keydown", e => {
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f" && S.view === "game" && S.G?.tab === "rules" && RL.el?.isConnected) { e.preventDefault(); const q = RL.el.querySelector("input"); q.focus(); q.select(); return; }
-  if ((e.key === "Delete" || e.key === "Backspace") && S.G?.sel && S.G.tab === "board" && !e.target.closest("input,textarea,select")) { e.preventDefault(); wbDelete(S.G.sel); }
-});
-// Skalierung fest in die Geometrie übernehmen (Strichstärke bleibt gleich, Text/Marker wachsen mit)
-function wbScaled(o, ax, ay, sx, sy) {
-  const r = v => Math.round(v * 10) / 10, X = x => r(ax + (x - ax) * sx), Y = y => r(ay + (y - ay) * sy);
-  if (o.t === "path") return { p: o.p.map(([x, y]) => [X(x), Y(y)]) };
-  if (["line", "arrow", "rect", "ellipse"].includes(o.t)) return { x1: X(o.x1), y1: Y(o.y1), x2: X(o.x2), y2: Y(o.y2) };
-  if (o.t === "text" || o.t === "stamp") return { x: X(o.x), y: Y(o.y), s: r(Math.max(6, Math.min(600, (o.s || (o.t === "stamp" ? 48 : 32)) * sx))) };
-  return {};
-}
-function parseTr(g) { const m = (g.getAttribute("transform") || "").match(/translate\(([-\d.]+)[ ,]+([-\d.]+)/); return m ? { x: +m[1], y: +m[2] } : { x: 0, y: 0 }; }
-async function wbAdd(o) {
-  const G = S.G; Object.keys(o).forEach(k => o[k] === undefined && delete o[k]);
-  o.by = UID; o.ts = Date.now();
-  const id = "o" + o.ts.toString(36) + Math.random().toString(36).slice(2, 6);
-  G.board[id] = o; wbRender();
-  try { await DB.doc(`games/${G.id}/board/${id}`).set(o); } catch (e) { delete G.board[id]; wbRender(); writeErr(e); }
-}
-const wbPending = {};
-async function wbUpdate(id, patch) {
-  const G = S.G; if (!G.board[id]) return;
-  G.board[id] = { ...G.board[id], ...patch }; wbRender();
-  if (wbPending[id]) { wbPending[id].next = { ...(wbPending[id].next || {}), ...patch }; return; }
-  wbPending[id] = {}; let p = patch;
-  while (p) { try { await DB.doc(`games/${G.id}/board/${id}`).update(p); } catch (e) { if (e?.code !== "invalid_argument") writeErr(e); } p = wbPending[id].next; wbPending[id].next = null; }
-  delete wbPending[id];
-}
-function wbDelete(id) {
-  const G = S.G; if (!id || !G.board[id]) return;
-  delete G.board[id]; if (G.sel === id) G.sel = null; wbRender();
-  DB.doc(`games/${G.id}/board/${id}`).delete().catch(writeErr);
-}
-async function wbClear() {
-  if (!await uiConfirm("Alle Zeichnungen auf dem Whiteboard für alle löschen? Die Charakterfiguren bleiben.", "Leeren")) return;
-  const G = S.G, ids = Object.keys(G.board); G.board = {}; G.sel = null; wbRender();
-  for (const id of ids) DB.doc(`games/${G.id}/board/${id}`).delete().catch(() => {});
-}
-
-window.addEventListener("hashchange", () => { const r = new URLSearchParams(location.hash.slice(1)).get("runde"); if (r && r !== S.G?.id) openGame(r); });
 boot().catch(e => { console.error(e); $("#app").innerHTML = `<div class="card bad">Verbindung zum Server fehlgeschlagen: ${esc(e.message || e)}</div>`; });
 </script>
 </body>
