@@ -91,6 +91,11 @@ main{max-width:none;margin:0;padding:18px clamp(14px,2.5vw,40px) 40px}
 .sheet{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:12px}
 .sh-head{display:flex;gap:12px;align-items:center}
 .av{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-family:var(--head);font-size:22px;color:#11160b;background:var(--c,var(--acc));flex:none}
+.av.pic{background-size:cover;background-position:center;border:3px solid var(--c,var(--acc))}
+.pdrop{width:132px;height:132px;border-radius:50%;border:2px dashed var(--line2,#3a4434);display:grid;place-items:center;text-align:center;cursor:pointer;overflow:hidden;flex:none;color:var(--mute);font-size:13px;line-height:1.3;transition:border-color .15s,background .15s;background:rgba(0,0,0,.2)}
+.pdrop:hover,.pdrop.over{border-color:var(--acc);background:rgba(160,200,80,.08)}
+.pdrop img{width:100%;height:100%;object-fit:cover;display:block}
+.pdrow{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:10px 0 6px}
 .sh-head h2{line-height:1.1}.sh-head p{margin:2px 0 0;color:var(--mute);font-size:13px}
 .res{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 .rb{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
@@ -389,7 +394,7 @@ function homeHTML() {
     <a class="btn pri big" href="${RPG_URL}" target="_blank" rel="noopener">🎲 Zum Spieltisch<span class="small">rpg.spielrebellen.de</span></a></div>
   <div class="home">
     <div class="card"><div class="row"><h2 class="grow">Meine Charaktere</h2><button class="btn" title="Charakter aus JSON-Export oder Excel-Charakterblatt (.xlsx) importieren" onclick="importChar()">Importieren (JSON/Excel)</button><button class="btn pri" onclick="editChar()">+ Neuer Charakter</button></div>
-      <div class="list">${chars.length ? chars.map(([id, c]) => `<div class="item"><div class="av" style="--c:${esc(c.color)};width:38px;height:38px;font-size:16px">${esc(initials(c.name))}</div>
+      <div class="list">${chars.length ? chars.map(([id, c]) => `<div class="item">${avHTML(c, "width:38px;height:38px;font-size:16px")}
         <div class="grow"><div class="t">${esc(c.name || "Unbenannt")}</div><div class="s">${esc(c.concept || "")} ${ATTRS.map(([a, n]) => `${n[0]}${c.attrs?.[a] ?? "?"}`).join(" · ")}</div></div>
         <button class="btn sm" onclick="viewChar('${id}')">Ansehen</button><button class="btn sm" onclick="editChar('${id}')">Bearbeiten</button><button class="btn sm" title="Mit Lernpunkten steigern (${+c.lp || 0} LP)" onclick="openLevel('${id}','home')">📈 ${+c.lp || 0}</button>
         <button class="btn sm" title="Als JSON speichern" onclick="exportChar('${id}')">⇩</button><button class="btn sm danger" title="Löschen" onclick="delChar('${id}')">✕</button></div>`).join("")
@@ -399,6 +404,12 @@ function homeHTML() {
 }
 // ===================== Charaktere: Verwaltung =====================
 function viewChar(id) { S.viewId = id; go("view"); }
+// Avatar: Portrait, wenn vorhanden, sonst Initialen
+function avHTML(c, extra = "") {
+  const pic = typeof c.portrait === "string" && c.portrait.startsWith("data:image/");
+  return pic ? `<div class="av pic" style="--c:${esc(c.color)};background-image:url(&quot;${esc(c.portrait)}&quot;);${extra}"></div>`
+    : `<div class="av" style="--c:${esc(c.color)};${extra}">${esc(initials(c.name))}</div>`;
+}
 function editChar(id) {
   S.editId = id || "c" + rid();
   S.edit = id ? JSON.parse(JSON.stringify(S.myChars[id])) : newChar();
@@ -755,6 +766,46 @@ async function saveEdit() {
   S.edit.updatedAt = Date.now();
   try { await DB.doc(charPath(UID, S.editId)).set(S.edit); const el = $("#saved"); if (el) el.textContent = "Gespeichert ✓"; } catch (e) { writeErr(e); }
 }
+// ---------- Portrait: Datei, Drag & Drop oder Einfügen → quadratisch 256 px, JPEG ----------
+const pdInner = c => c.portrait ? `<img src="${esc(c.portrait)}" alt="Portrait">` : `<span>🖼<br>Portrait<br><small>hierher ziehen<br>oder klicken</small></span>`;
+function pdShow() { const el = $("#pdrop"); if (el) el.innerHTML = pdInner(S.edit); const b = $("#pdclear"); if (b) b.disabled = !S.edit.portrait; }
+function pdPick() { const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; inp.onchange = () => inp.files[0] && pdSet(inp.files[0]); inp.click(); }
+function pdDrop(e) {
+  e.preventDefault(); e.currentTarget.classList.remove("over");
+  const f = [...(e.dataTransfer?.files || [])].find(x => x.type.startsWith("image/"));
+  if (f) pdSet(f); else toast("Bitte eine Bilddatei hierher ziehen (JPG, PNG, WebP …).");
+}
+function pdClear() { if (!S.edit) return; delete S.edit.portrait; pdShow(); scheduleSave(); }
+async function pdSet(file) {
+  if (!S.edit) return;
+  if (!/^image\//.test(file.type)) return toast("Das ist keine Bilddatei.");
+  if (file.size > 25 * 1024 * 1024) return toast("Das Bild ist zu groß (höchstens 25 MB).");
+  try {
+    const url = URL.createObjectURL(file);
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("Bild nicht lesbar")); i.src = url; });
+    URL.revokeObjectURL(url);
+    const side = Math.min(img.naturalWidth, img.naturalHeight), N = 256;
+    if (!side) throw new Error("Bild ist leer");
+    const cv = document.createElement("canvas"); cv.width = cv.height = N;
+    const g = cv.getContext("2d"); g.imageSmoothingQuality = "high";
+    // mittig quadratisch zuschneiden (bei Hochformat etwas weiter oben – dort ist meist das Gesicht)
+    const sx = (img.naturalWidth - side) / 2, sy = img.naturalHeight > img.naturalWidth ? (img.naturalHeight - side) * 0.25 : (img.naturalHeight - side) / 2;
+    g.fillStyle = "#222"; g.fillRect(0, 0, N, N);
+    g.drawImage(img, sx, sy, side, side, 0, 0, N, N);
+    let q = 0.86, data = cv.toDataURL("image/jpeg", q);
+    while (data.length > 120000 && q > 0.4) { q -= 0.12; data = cv.toDataURL("image/jpeg", q); }
+    S.edit.portrait = data; pdShow(); scheduleSave(); toast("Portrait übernommen.");
+  } catch (e) { toast("Bild konnte nicht gelesen werden: " + e.message); }
+}
+// Strg+V im Editor: Bild aus der Zwischenablage als Portrait
+document.addEventListener("paste", e => {
+  if (S.view !== "edit" || !S.edit) return;
+  const f = [...(e.clipboardData?.files || [])].find(x => x.type.startsWith("image/"));
+  if (f) { e.preventDefault(); pdSet(f); }
+});
+// Bild außerhalb des Feldes fallen gelassen: nicht im Browser öffnen
+document.addEventListener("dragover", e => { if (S.view === "edit") e.preventDefault(); });
+document.addEventListener("drop", e => { if (S.view === "edit" && !e.target.closest?.("#pdrop")) { e.preventDefault(); const f = [...(e.dataTransfer?.files || [])].find(x => x.type.startsWith("image/")); if (f) pdSet(f); } });
 function edInput(el) {
   const k = el.dataset.k; let v = el.type === "checkbox" ? el.checked : el.value;
   if (el.dataset.num !== undefined) v = v === "" ? 0 : Number(v);
@@ -789,6 +840,14 @@ function editHTML() {
   return `<div class="row" style="margin-bottom:12px"><button class="btn" onclick="saveEdit().then(()=>go('home'))">← Fertig</button><h1 class="grow">${S.myChars[S.editId] ? "Charakter bearbeiten" : "Neuer Charakter"}</h1><span class="saved" id="saved"></span><button class="btn" title="Komplett zufälligen Charakter mit den gewählten Punktzahlen erzeugen" onclick="edRandom()">🎲 Zufallscharakter</button></div>
   <div class="ed"><div>
     <section class="card"><h3>Wer bist du?</h3><p class="small mute" style="margin-top:4px">Name, Beruf, Eigenarten. Für den Anfang eignen sich Stereotype: Haudrauf, Forscherin, „Kumpel von nebenan“.</p>
+      <div class="pdrow">
+        <div class="pdrop" id="pdrop" role="button" tabindex="0" title="Portrait: Bild hierher ziehen, klicken zum Auswählen oder mit Strg+V einfügen"
+          onclick="pdPick()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();pdPick()}"
+          ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="pdDrop(event)">${pdInner(c)}</div>
+        <div class="col" style="gap:6px;max-width:340px"><b>Portrait</b>
+          <span class="small mute">Bild von der Festplatte hierher ziehen, anklicken oder mit Strg+V einfügen. Es wird quadratisch zugeschnitten und erscheint am Spieltisch im Bogen und auf der Karte.</span>
+          <div class="row" style="gap:6px"><button class="btn" onclick="pdPick()">Bild wählen …</button><button class="btn" id="pdclear" onclick="pdClear()" ${c.portrait ? "" : "disabled"}>Entfernen</button></div></div>
+      </div>
       <div class="grid2"><label class="f"><span>Name</span>${inp("name", c.name, "z. B. Johnny Miller")}</label><label class="f"><span>Beruf / Konzept</span>${inp("concept", c.concept, "z. B. Mechaniker")}</label>
       <label class="f"><span>Alter</span>${inp("age", c.age)}</label><label class="f"><span>Geschlecht</span>${inp("gender", c.gender)}</label>
       <label class="f"><span>Statur</span>${inp("build", c.build)}</label><label class="f"><span>Farbe (Spielfigur auf der Karte)</span><input type="color" data-k="color" value="${esc(c.color)}" oninput="edInput(this)" style="height:38px;padding:3px"></label></div>
@@ -850,7 +909,7 @@ function sheetHTML(c, o = {}) {
   const sk = allSkills(c);
   const resBtn = (k, d) => own ? `<button onclick="charRes(${ref},'${k}',${d})">${d < 0 ? "−" : "+"}</button>` : "";
   return `<div class="sheet">
-    <div class="sh-head"><div class="av" style="--c:${esc(c.color)}">${esc(initials(c.name))}</div><div class="grow"><h2>${esc(c.name || "Unbenannt")}</h2><p>${esc([c.concept, c.age && c.age + " J.", c.gender, c.build].filter(Boolean).join(" · "))}${o.player ? ` · gespielt von <b>${esc(o.player)}</b>` : ""}</p></div></div>
+    <div class="sh-head">${avHTML(c)}<div class="grow"><h2>${esc(c.name || "Unbenannt")}</h2><p>${esc([c.concept, c.age && c.age + " J.", c.gender, c.build].filter(Boolean).join(" · "))}${o.player ? ` · gespielt von <b>${esc(o.player)}</b>` : ""}</p></div></div>
     <div class="res">
       <div class="rb" style="--c:var(--blood)"><div class="l"><span>Lebenspunkte</span><span>max ${H}</span></div><div class="v">${resBtn("hp", -1)}<span class="${hp <= 0 ? "bad" : ""}">${hp}</span>${resBtn("hp", 1)}</div><div class="bar"><i style="width:${Math.max(0, Math.min(100, hp / H * 100))}%"></i></div>${hp < 0 ? `<div class="small bad">Tot</div>` : hp === 0 ? `<div class="small bad">Bewusstlos, dem Tode nahe</div>` : ""}</div>
       <div class="rb" style="--c:var(--blue)"><div class="l"><span>Ausdauer</span><span>max ${A}</span></div><div class="v">${resBtn("sta", -1)}<span>${sta}</span>${resBtn("sta", 1)}</div><div class="bar"><i style="width:${Math.max(0, Math.min(100, sta / A * 100))}%"></i></div>${sta <= 0 ? `<div class="small warn">Kann jederzeit umkippen</div>` : ""}</div>

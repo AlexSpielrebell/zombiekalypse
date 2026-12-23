@@ -103,3 +103,5 @@ Adresse selbst auf (`RENDER_EXTERNAL_URL`, setzt Render automatisch). Schließen
 Daten liegen in `db.json` und `users.json` im Datenordner (und, falls eingerichtet, im externen Speicher). Bitte nur eine Instanz betreiben.
 
 - `zurueck.js`: Öffnet der RPG-Tisch den Generator, zeigt dieser unten links „← Zurück zum Spieltisch“. Der Knopf speichert offene Änderungen, schließt den Tab und der Browser zeigt wieder den Tisch.
+
+- **Portrait:** Im Editor unter „Wer bist du?“ ein Bild hineinziehen, anklicken oder mit Strg+V einfügen. Es wird mittig quadratisch zugeschnitten, auf 256 px verkleinert (JPEG, meist unter 100 KB) und mit dem Charakter gespeichert. Der RPG-Tisch zeigt es im Bogen und als Spielfigur auf der Karte.
