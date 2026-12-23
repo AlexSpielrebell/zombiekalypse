@@ -12,7 +12,7 @@
 // Browserspeicher dieses Tischs und reicht sie NUR an den RPG-Tisch weiter. Sie schreibt nichts.
 (function () {
   "use strict";
-  var ALLOWED = ["https://rpg.spielrebellen.de", "http://localhost:5173", "http://localhost:3000"];
+  var ALLOWED = ["https://rpg.spielrebellen.de", "http://localhost:5173", "http://localhost:3000", "http://localhost:3100"];
   var parentOrigin = null;
 
   function json(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }

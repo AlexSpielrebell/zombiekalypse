@@ -101,3 +101,5 @@ Adresse selbst auf (`RENDER_EXTERNAL_URL`, setzt Render automatisch). Schließen
 - Whiteboard, Figuren und Würfelprotokoll dürfen alle Teilnehmenden ändern.
 
 Daten liegen in `db.json` und `users.json` im Datenordner (und, falls eingerichtet, im externen Speicher). Bitte nur eine Instanz betreiben.
+
+- `zurueck.js`: Öffnet der RPG-Tisch den Generator, zeigt dieser unten links „← Zurück zum Spieltisch“. Der Knopf speichert offene Änderungen, schließt den Tab und der Browser zeigt wieder den Tisch.
